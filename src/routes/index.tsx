@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import type { Session } from "@supabase/supabase-js";
 import {
   ArrowLeft,
   BadgeCheck,
@@ -28,8 +29,19 @@ import {
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { ChatAuthGate } from "@/components/ChatAuthGate";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import {
+  compareConversationOrder,
+  ensureChatConversation,
+  loadChatData,
+  saveChatMessage,
+  saveChatPin,
+  saveChatSortOrder,
+} from "@/lib/chat-data";
+import type { SavedConversation, SavedMessage } from "@/lib/chat-data";
+import { supabase } from "@/integrations/supabase/client";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -57,6 +69,11 @@ type Profile = {
   bio: string;
 };
 
+type ChatAccount = {
+  id: string;
+  email: string | null;
+};
+
 type Conversation = {
   id: string;
   name: string;
@@ -66,17 +83,18 @@ type Conversation = {
   unread: boolean;
 };
 
-type SentMessage = {
-  id: string;
-  conversationId: string;
-  text: string;
-};
-
 type DecisionHistory = {
   profileIndex: number;
   profileId: string;
   addedLike: boolean;
 };
+
+function accountFromSession(session: Session | null): ChatAccount | null {
+  if (session === null) {
+    return null;
+  }
+  return { id: session.user.id, email: session.user.email ?? null };
+}
 
 const firstProfile: Profile = {
   id: "ren",
@@ -177,9 +195,14 @@ function Index() {
   const [lastDecision, setLastDecision] = useState<DecisionHistory | null>(null);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [pinnedConversationIds, setPinnedConversationIds] = useState<Array<string>>([]);
+  const [savedConversations, setSavedConversations] = useState<Array<SavedConversation>>([]);
   const [conversationSortOrder, setConversationSortOrder] = useState<ConversationSortOrder>("newest");
   const [messageDraft, setMessageDraft] = useState("");
-  const [sentMessages, setSentMessages] = useState<Array<SentMessage>>([]);
+  const [sentMessages, setSentMessages] = useState<Array<SavedMessage>>([]);
+  const [chatAccount, setChatAccount] = useState<ChatAccount | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [chatDataLoading, setChatDataLoading] = useState(false);
+  const [messageSaving, setMessageSaving] = useState(false);
   const [profileName, setProfileName] = useState("");
   const [profileBio, setProfileBio] = useState("");
   const [profilePhoto, setProfilePhoto] = useState("");
@@ -196,16 +219,123 @@ function Index() {
   }, [profilePhoto]);
 
   useEffect(() => {
+    let active = true;
+    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
+      const nextAccount = accountFromSession(session);
+      setChatAccount(nextAccount);
+      setAuthReady(true);
+      if (nextAccount === null) {
+        setActiveConversationId(null);
+      }
+    });
+
+    void supabase.auth.getSession().then(({ data: sessionData }) => {
+      if (active) {
+        setChatAccount(accountFromSession(sessionData.session));
+        setAuthReady(true);
+      }
+      return null;
+    });
+
+    return () => {
+      active = false;
+      data.subscription.unsubscribe();
+    };
+  }, []);
+
+  const chatAccountId = chatAccount?.id ?? null;
+
+  useEffect(() => {
+    let cancelled = false;
+    if (chatAccountId === null) {
+      setSavedConversations([]);
+      setPinnedConversationIds([]);
+      setConversationSortOrder("newest");
+      setSentMessages([]);
+      setChatDataLoading(false);
+    } else {
+      setChatDataLoading(true);
+      void loadChatData()
+        .then((snapshot) => {
+          if (!cancelled) {
+            setSavedConversations(snapshot.conversations);
+            setPinnedConversationIds(
+              snapshot.conversations
+                .filter((conversation) => conversation.isPinned)
+                .map((conversation) => conversation.id),
+            );
+            setConversationSortOrder(snapshot.sortOrder);
+            setSentMessages(snapshot.messages);
+            setNotice("");
+          }
+          return null;
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setNotice("Your saved chats could not be loaded. Please try again.");
+          }
+        })
+        .finally(() => {
+          if (!cancelled) {
+            setChatDataLoading(false);
+          }
+        });
+    }
+
+    return () => {
+      cancelled = true;
+    };
+  }, [chatAccountId]);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (chatDataLoading || chatAccountId === null || activeConversationId === null) {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    if (chatAccountId !== null && activeConversationId !== null) {
+      void ensureChatConversation(activeConversationId)
+        .then(() => {
+          if (!cancelled) {
+            setSavedConversations((current) => {
+              if (current.some((conversation) => conversation.id === activeConversationId)) {
+                return current;
+              }
+              return [
+                {
+                  id: activeConversationId,
+                  isPinned: pinnedConversationIds.includes(activeConversationId),
+                  lastMessageAt: new Date().toISOString(),
+                },
+                ...current,
+              ];
+            });
+          }
+          return null;
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setNotice("Your conversation could not be saved. Please try again.");
+          }
+        });
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [activeConversationId, chatAccountId, chatDataLoading, pinnedConversationIds]);
+
+  useEffect(() => {
     const visualViewport = window.visualViewport;
     const syncChatViewport = () => {
       document.documentElement.style.setProperty(
         "--chat-viewport-height",
         `${visualViewport?.height ?? window.innerHeight}px`,
       );
-      document.documentElement.style.setProperty(
-        "--chat-viewport-offset",
-        `${visualViewport?.offsetTop ?? 0}px`,
-      );
+      if (window.scrollY !== 0) {
+        window.scrollTo(0, 0);
+      }
     };
 
     if (activeConversationId !== null) {
@@ -222,7 +352,6 @@ function Index() {
         window.removeEventListener("resize", syncChatViewport);
       }
       document.documentElement.style.removeProperty("--chat-viewport-height");
-      document.documentElement.style.removeProperty("--chat-viewport-offset");
     };
   }, [activeConversationId]);
 
@@ -287,12 +416,56 @@ function Index() {
     setNotice("");
   }
 
-  function togglePinnedConversation(conversationId: string): void {
-    setPinnedConversationIds((current) =>
-      current.includes(conversationId)
-        ? current.filter((pinnedId) => pinnedId !== conversationId)
-        : [...current, conversationId],
-    );
+  async function togglePinnedConversation(conversationId: string): Promise<void> {
+    if (chatAccountId === null) {
+      return;
+    }
+    const wasPinned = pinnedConversationIds.includes(conversationId);
+    const previousPinnedIds = pinnedConversationIds;
+    const nextPinnedIds = wasPinned
+      ? pinnedConversationIds.filter((pinnedId) => pinnedId !== conversationId)
+      : [...pinnedConversationIds, conversationId];
+    setPinnedConversationIds(nextPinnedIds);
+
+    try {
+      await saveChatPin(conversationId, !wasPinned);
+      setSavedConversations((current) => {
+        const existing = current.find((conversation) => conversation.id === conversationId);
+        if (existing !== undefined) {
+          return current.map((conversation) =>
+            conversation.id === conversationId
+              ? { ...conversation, isPinned: !wasPinned }
+              : conversation,
+          );
+        }
+        return [
+          {
+            id: conversationId,
+            isPinned: !wasPinned,
+            lastMessageAt: new Date().toISOString(),
+          },
+          ...current,
+        ];
+      });
+    } catch {
+      setPinnedConversationIds(previousPinnedIds);
+      setNotice("Your pin change could not be saved. Please try again.");
+    }
+  }
+
+  async function changeConversationSortOrder(sortOrder: ConversationSortOrder): Promise<void> {
+    const previousOrder = conversationSortOrder;
+    setConversationSortOrder(sortOrder);
+    if (chatAccountId === null) {
+      return;
+    }
+
+    try {
+      await saveChatSortOrder(sortOrder);
+    } catch {
+      setConversationSortOrder(previousOrder);
+      setNotice("Your chat order could not be saved. Please try again.");
+    }
   }
 
   function openPremium(): void {
@@ -312,21 +485,54 @@ function Index() {
     }
   }
 
-  function sendMessage(event: SyntheticEvent<HTMLFormElement>): void {
+  async function sendMessage(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
     const text = messageDraft.trim();
-    if (text.length === 0 || activeConversationId === null) {
+    if (text.length === 0 || activeConversationId === null || chatAccountId === null) {
       return;
     }
-    setSentMessages((current) => [
-      ...current,
-      {
-        id: globalThis.crypto.randomUUID(),
-        conversationId: activeConversationId,
-        text,
-      },
-    ]);
-    setMessageDraft("");
+    setMessageSaving(true);
+    try {
+      const savedMessage = await saveChatMessage(activeConversationId, text);
+      setSentMessages((current) => [...current, savedMessage]);
+      setSavedConversations((current) => {
+        const existing = current.find((conversation) => conversation.id === activeConversationId);
+        if (existing !== undefined) {
+          return current.map((conversation) =>
+            conversation.id === activeConversationId
+              ? { ...conversation, lastMessageAt: savedMessage.createdAt }
+              : conversation,
+          );
+        }
+        return [
+          {
+            id: activeConversationId,
+            isPinned: pinnedConversationIds.includes(activeConversationId),
+            lastMessageAt: savedMessage.createdAt,
+          },
+          ...current,
+        ];
+      });
+      setMessageDraft("");
+      setNotice("");
+    } catch {
+      setNotice("Your message could not be saved. Please try again.");
+    } finally {
+      setMessageSaving(false);
+    }
+  }
+
+  async function signOut(): Promise<void> {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error !== null) {
+        setNotice("You could not be signed out right now. Please try again.");
+        return;
+      }
+      setNotice("You’ve signed out. Your saved chats will be here when you return.");
+    } catch {
+      setNotice("You could not be signed out right now. Please try again.");
+    }
   }
 
   function saveProfile(event: SyntheticEvent<HTMLFormElement>): void {
@@ -404,27 +610,44 @@ function Index() {
           />
         ) : null}
         {activeTab === "messages" ? (
-          <InboxScreen
-            activeConversation={activeConversation}
-            activeConversationId={activeConversationId}
-            newLikes={incomingProfiles}
-            pinnedConversationIds={pinnedConversationIds}
-            sortOrder={conversationSortOrder}
-            sentMessages={sentMessages}
-            messageDraft={messageDraft}
-            onOpenLikes={() => {
-              setLikesView("received");
-              setActiveTab("likes");
-            }}
-            onOpen={setActiveConversationId}
-            onTogglePin={togglePinnedConversation}
-            onSortOrderChange={setConversationSortOrder}
-            onBack={() => {
-              setActiveConversationId(null);
-            }}
-            onDraftChange={setMessageDraft}
-            onSend={sendMessage}
-          />
+          authReady ? (
+            chatAccount === null ? (
+              <ChatAuthGate />
+            ) : (
+              <InboxScreen
+                activeConversation={activeConversation}
+                activeConversationId={activeConversationId}
+                newLikes={incomingProfiles}
+                pinnedConversationIds={pinnedConversationIds}
+                savedConversations={savedConversations}
+                sortOrder={conversationSortOrder}
+                sentMessages={sentMessages}
+                messageDraft={messageDraft}
+                chatDataLoading={chatDataLoading}
+                messageSaving={messageSaving}
+                onOpenLikes={() => {
+                  setLikesView("received");
+                  setActiveTab("likes");
+                }}
+                onOpen={openConversation}
+                onTogglePin={(conversationId) => {
+                  void togglePinnedConversation(conversationId);
+                }}
+                onSortOrderChange={(sortOrder) => {
+                  void changeConversationSortOrder(sortOrder);
+                }}
+                onBack={() => {
+                  setActiveConversationId(null);
+                }}
+                onDraftChange={setMessageDraft}
+                onSend={(event) => {
+                  void sendMessage(event);
+                }}
+              />
+            )
+          ) : (
+            <div className="chat-auth-loading" role="status">Checking your account…</div>
+          )
         ) : null}
         {activeTab === "me" ? (
           premiumOpen ? (
@@ -438,6 +661,7 @@ function Index() {
               profileName={profileName}
               profileBio={profileBio}
               profilePhoto={profilePhoto}
+              chatAccount={chatAccount}
               darkMode={darkMode}
               onDarkModeChange={setDarkMode}
               onNameChange={setProfileName}
@@ -446,6 +670,12 @@ function Index() {
               onSave={saveProfile}
               onPremium={() => {
                 setPremiumOpen(true);
+              }}
+              onSignInToSync={() => {
+                setActiveTab("messages");
+              }}
+              onSignOut={() => {
+                void signOut();
               }}
               onFilters={openFilters}
               onLikes={() => {
@@ -992,9 +1222,12 @@ type InboxScreenProps = {
   activeConversationId: string | null;
   newLikes: Array<Profile>;
   pinnedConversationIds: Array<string>;
+  savedConversations: Array<SavedConversation>;
   sortOrder: ConversationSortOrder;
-  sentMessages: Array<SentMessage>;
+  sentMessages: Array<SavedMessage>;
   messageDraft: string;
+  chatDataLoading: boolean;
+  messageSaving: boolean;
   onOpenLikes: () => void;
   onOpen: (conversationId: string) => void;
   onTogglePin: (conversationId: string) => void;
@@ -1009,9 +1242,12 @@ function InboxScreen({
   activeConversationId,
   newLikes,
   pinnedConversationIds,
+  savedConversations,
   sortOrder,
   sentMessages,
   messageDraft,
+  chatDataLoading,
+  messageSaving,
   onOpenLikes,
   onOpen,
   onTogglePin,
@@ -1022,10 +1258,19 @@ function InboxScreen({
 }: InboxScreenProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [inboxFilter, setInboxFilter] = useState<"all" | "unread">("all");
+  const transcriptRef = useRef<HTMLDivElement | null>(null);
   const messagesForConversation =
     activeConversation === null
       ? []
       : sentMessages.filter((message) => message.conversationId === activeConversation.id);
+
+  useEffect(() => {
+    const transcript = transcriptRef.current;
+    if (transcript !== null) {
+      transcript.scrollTop = transcript.scrollHeight;
+    }
+  }, [activeConversationId, chatDataLoading, messagesForConversation.length]);
+
   const filteredConversations = conversations
     .flatMap((conversation, originalPosition) => {
       const matchesSearch = `${conversation.name} ${conversation.preview}`
@@ -1038,14 +1283,25 @@ function InboxScreen({
       return [];
     })
     .toSorted((first, second) => {
-      const firstPinned = pinnedConversationIds.includes(first.conversation.id);
-      const secondPinned = pinnedConversationIds.includes(second.conversation.id);
-      if (firstPinned !== secondPinned) {
-        return firstPinned ? -1 : 1;
-      }
-      return sortOrder === "newest"
-        ? first.originalPosition - second.originalPosition
-        : second.originalPosition - first.originalPosition;
+      const firstSavedConversation = savedConversations.find(
+        (conversation) => conversation.id === first.conversation.id,
+      );
+      const secondSavedConversation = savedConversations.find(
+        (conversation) => conversation.id === second.conversation.id,
+      );
+      return compareConversationOrder(
+        {
+          isPinned: pinnedConversationIds.includes(first.conversation.id),
+          lastMessageAt: firstSavedConversation?.lastMessageAt ?? null,
+          fallbackOrder: first.originalPosition,
+        },
+        {
+          isPinned: pinnedConversationIds.includes(second.conversation.id),
+          lastMessageAt: secondSavedConversation?.lastMessageAt ?? null,
+          fallbackOrder: second.originalPosition,
+        },
+        sortOrder,
+      );
     })
     .map(({ conversation }) => conversation);
 
@@ -1165,10 +1421,25 @@ function InboxScreen({
             <h2>Recent conversations</h2>
             <span>{filteredConversations.length}</span>
           </div>
+          {chatDataLoading ? (
+            <p className="chat-sync-status" role="status">Loading your saved chats…</p>
+          ) : null}
           <div className="conversation-list" aria-label="Recent conversations">
             {filteredConversations.length > 0 ? (
               filteredConversations.map((conversation) => {
                 const isPinned = pinnedConversationIds.includes(conversation.id);
+                const latestMessage = sentMessages
+                  .filter((message) => message.conversationId === conversation.id)
+                  .toSorted((first, second) => first.createdAt.localeCompare(second.createdAt))
+                  .at(-1);
+                const preview = latestMessage?.text ?? conversation.preview;
+                const time =
+                  latestMessage === undefined
+                    ? conversation.time
+                    : new Date(latestMessage.createdAt).toLocaleTimeString([], {
+                        hour: "numeric",
+                        minute: "2-digit",
+                      });
                 return (
                   <div
                     className={`conversation-row${activeConversationId === conversation.id ? " is-selected" : ""}${conversation.unread ? " is-unread" : ""}${isPinned ? " is-pinned" : ""}`}
@@ -1189,9 +1460,9 @@ function InboxScreen({
                           {isPinned ? <Pin className="conversation-pin-indicator" aria-label="Pinned" /> : null}
                           {conversation.unread ? <span className="unread-dot" aria-label="Unread" /> : null}
                         </span>
-                        <span className="conversation-preview">{conversation.preview}</span>
+                        <span className="conversation-preview">{preview}</span>
                       </span>
-                      <span className="conversation-time">{conversation.time}</span>
+                      <span className="conversation-time">{time}</span>
                     </Button>
                     <Button
                       variant="ghost"
@@ -1267,7 +1538,7 @@ function InboxScreen({
                 </Button>
               </div>
             </header>
-            <div className="chat-transcript" aria-live="polite">
+            <div className="chat-transcript" aria-live="polite" ref={transcriptRef}>
               <p className="chat-date"><span>Today</span></p>
               <div className="message-bubble message-incoming">
                 <span>Hey, I found a new little gallery you might like.</span>
@@ -1306,6 +1577,13 @@ function InboxScreen({
                 }}
                 placeholder="Message"
                 aria-label="Write a message"
+                maxLength={4000}
+                onFocus={() => {
+                  const transcript = transcriptRef.current;
+                  if (transcript !== null) {
+                    transcript.scrollTop = transcript.scrollHeight;
+                  }
+                }}
               />
               </div>
               <Button
@@ -1326,7 +1604,7 @@ function InboxScreen({
                 type={messageDraft.trim().length > 0 ? "submit" : "button"}
                 title={messageDraft.trim().length > 0 ? "Send message" : "Voice messages are coming soon"}
                 aria-label={messageDraft.trim().length > 0 ? "Send message" : "Voice messages are coming soon"}
-                disabled={messageDraft.trim().length === 0}
+                disabled={messageSaving || messageDraft.trim().length === 0}
               >
                 {messageDraft.trim().length > 0 ? <Send aria-hidden="true" /> : <Mic aria-hidden="true" />}
               </Button>
@@ -1342,6 +1620,7 @@ type ProfileScreenProps = {
   profileName: string;
   profileBio: string;
   profilePhoto: string;
+  chatAccount: ChatAccount | null;
   darkMode: boolean;
   onDarkModeChange: (enabled: boolean) => void;
   onNameChange: (value: string) => void;
@@ -1349,6 +1628,8 @@ type ProfileScreenProps = {
   onProfilePhotoChange: (event: SyntheticEvent<HTMLInputElement>) => void;
   onSave: (event: SyntheticEvent<HTMLFormElement>) => void;
   onPremium: () => void;
+  onSignInToSync: () => void;
+  onSignOut: () => void;
   onFilters: () => void;
   onLikes: () => void;
   onNotice: (message: string) => void;
@@ -1358,6 +1639,7 @@ function ProfileScreen({
   profileName,
   profileBio,
   profilePhoto,
+  chatAccount,
   darkMode,
   onDarkModeChange,
   onNameChange,
@@ -1365,6 +1647,8 @@ function ProfileScreen({
   onProfilePhotoChange,
   onSave,
   onPremium,
+  onSignInToSync,
+  onSignOut,
   onFilters,
   onLikes,
   onNotice,
@@ -1472,6 +1756,21 @@ function ProfileScreen({
                 onCheckedChange={onDarkModeChange}
                 aria-label="Dark mode"
               />
+            </div>
+            <div className="account-sync-setting">
+              <div className="account-sync-copy">
+                <span className="appearance-title">Chat sync</span>
+                <span className="appearance-state">
+                  {chatAccount?.email ?? "Sign in to sync your conversations"}
+                </span>
+              </div>
+              <Button
+                variant="ghost"
+                className="account-sync-action"
+                onClick={chatAccount === null ? onSignInToSync : onSignOut}
+              >
+                {chatAccount === null ? "Sign in" : "Sign out"}
+              </Button>
             </div>
             <Button variant="ghost" className="profile-link-row" onClick={onLikes}>
               <Heart aria-hidden="true" />

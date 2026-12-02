@@ -15,3 +15,10 @@
 - [x] Use light chat colors by default and reserve midnight colors for dark mode.
 - [x] Add a profile dark-mode switch and verify both themes on mobile and desktop.
 - [x] Use layered neutral-white text in dark mode while retaining purple accents.
+
+## Chat keyboard behavior and sync
+
+- [ ] Keep the contact header and composer visible when the mobile keyboard opens.
+- [ ] Add account sign-in so chat data can sync securely between devices.
+- [ ] Persist conversations, messages, pins, and sort preference in Lovable Cloud.
+- [ ] Verify keyboard resizing and signed-in persistence paths, then run project checks.
