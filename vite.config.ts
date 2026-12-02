@@ -17,7 +17,12 @@ export default defineConfig({
         registerType: "autoUpdate",
         injectRegister: null,
         outDir: "dist/client",
-        includeAssets: ["favicon.ico", "icons/chatiamu-icon.svg", "icons/chatiamu-192.png"],
+        includeAssets: [
+          "favicon.png",
+          "icons/chatiamu-180.png",
+          "icons/chatiamu-192.png",
+          "icons/chatiamu-512.png",
+        ],
         manifest: false,
         devOptions: { enabled: false },
         workbox: {
@@ -27,8 +32,7 @@ export default defineConfig({
           runtimeCaching: [
             {
               urlPattern: ({ request, url }) =>
-                request.mode === "navigate" &&
-                /^\/(?:discover|premium)?$/u.test(url.pathname),
+                request.mode === "navigate" && /^\/(?:discover|premium)?$/u.test(url.pathname),
               handler: "NetworkFirst",
               options: {
                 networkTimeoutSeconds: 3,

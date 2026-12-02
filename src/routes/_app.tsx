@@ -30,6 +30,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { ChatAuthGate } from "@/components/ChatAuthGate";
+import { ChatiamuMark } from "@/components/ChatiamuMark";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -679,7 +680,8 @@ function Index() {
             )
           ) : (
             <div className="chat-auth-loading" role="status">
-              Checking your account…
+              <ChatiamuMark animated className="chat-auth-loading-mark" />
+              <span>Checking your account…</span>
             </div>
           )
         ) : null}
@@ -741,9 +743,7 @@ function SiteHeader({ onFilters, onBoost }: SiteHeaderProps) {
     <header className="app-header">
       <div className="header-inner">
         <div className="brand-lockup" aria-label="CHATIAMU">
-          <span className="brand-mark" aria-hidden="true">
-            <Heart size={17} strokeWidth={2.2} />
-          </span>
+          <ChatiamuMark className="brand-mark" />
           <span className="brand-wordmark">CHATIAMU</span>
           <span className="brand-tagline">Discover. Connect. Belong.</span>
         </div>
@@ -1513,9 +1513,10 @@ function InboxScreen({
             <span>{filteredConversations.length}</span>
           </div>
           {chatDataLoading ? (
-            <p className="chat-sync-status" role="status">
-              Loading your saved chats…
-            </p>
+            <div className="chat-sync-status" role="status">
+              <ChatiamuMark animated className="chat-sync-loading-mark" />
+              <span>Loading your saved chats…</span>
+            </div>
           ) : null}
           <div className="conversation-list" aria-label="Recent conversations">
             {filteredConversations.length > 0 ? (

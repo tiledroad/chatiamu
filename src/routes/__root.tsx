@@ -8,11 +8,12 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerPwa } from "../lib/register-pwa";
+import { ChatiamuSplashScreen } from "@/components/ChatiamuSplashScreen";
 
 function NotFoundComponent() {
   return (
@@ -112,8 +113,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { rel: "manifest", href: "/manifest.webmanifest" },
       { rel: "apple-touch-icon", href: "/icons/chatiamu-180.png" },
-      { rel: "icon", href: "/icons/chatiamu-icon.svg", type: "image/svg+xml" },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/favicon.png", type: "image/png" },
     ],
   }),
   shellComponent: RootShell,
@@ -138,15 +138,25 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const [splashVisible, setSplashVisible] = useState(true);
 
   useEffect(() => {
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const splashDuration = reducedMotion ? 650 : 1900;
+    const splashTimer = window.setTimeout(() => {
+      setSplashVisible(false);
+    }, splashDuration);
     void registerPwa();
+    return () => {
+      window.clearTimeout(splashTimer);
+    };
   }, []);
 
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
       <Outlet />
+      {splashVisible ? <ChatiamuSplashScreen /> : null}
     </QueryClientProvider>
   );
 }

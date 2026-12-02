@@ -30,3 +30,10 @@
 - [x] Add branded install support and guarded static-asset/offline caching without private data.
 - [x] Review accessibility, metadata, loading/empty states, and existing chat access boundaries.
 - [x] Verify key journeys at phone/tablet/desktop sizes; run lint, tests, and preview diagnostics.
+
+## Logo, loading, and launch splash
+
+- [x] Apply the supplied logo to the app header, browser icon, and install icons.
+- [x] Use the animated logo mark for account and saved-chat loading states.
+- [x] Add a reduced-motion-aware splash with the centered logo and bold CHATIAMU name.
+- [x] Verify the animation, phone/desktop layout, icon files, lint, and tests.

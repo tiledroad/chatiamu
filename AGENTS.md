@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,6 +28,7 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Linting
@@ -60,3 +62,4 @@ them unused.
 - Keep chat persistence in `src/lib/chat-data.ts` and account gating in `src/components/ChatAuthGate.tsx` so private storage stays separate from discovery screens.
 - Keep existing app sections in one persistent route layout with individual section URLs, preserving local screen state while supporting browser history and refresh.
 - Keep PWA registration in one preview-guarded client wrapper with shared offline-path privacy rules; allowlist public network-first navigation and static assets so private data never enters the offline cache.
+- Keep logo rendering and motion in a shared mark component and show the launch splash from the root shell, so branding and startup behavior stay consistent across sections.

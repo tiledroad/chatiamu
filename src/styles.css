@@ -87,6 +87,7 @@
   --electric-violet: oklch(0.5246 0.2164 293.24);
   --lavender: oklch(0.6151 0.1904 295.78);
   --soft-lavender: oklch(0.8729 0.0731 299.84);
+  --logo-interior: oklch(0.1492 0.0813 296.37);
   --photo-action-surface: oklch(1 0 0);
   --light-background: oklch(0.9837 0.0041 301.43);
   --dark-background: oklch(0.1687 0.023 296.38);
@@ -283,14 +284,118 @@
 }
 
 .brand-mark {
-  display: grid;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   flex: 0 0 auto;
-  place-items: center;
   border-radius: 8px;
-  background: var(--midnight-purple);
-  color: var(--soft-lavender);
+}
+
+.chatiamu-mark {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 1;
+  border-radius: inherit;
+  isolation: isolate;
+}
+
+.chatiamu-mark-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}
+
+.chatiamu-mark-animated {
+  animation: chatiamu-mark-pulse 1.15s ease-in-out infinite;
+}
+
+.chatiamu-mark-dot-mask {
+  position: absolute;
+  top: 39.5%;
+  left: 28%;
+  width: 44%;
+  height: 14%;
+  border-radius: 9999px;
+  background: var(--logo-interior);
+  pointer-events: none;
+}
+
+.chatiamu-mark-dots {
+  position: absolute;
+  top: 42%;
+  left: 31.2%;
+  display: flex;
+  width: 37.6%;
+  height: 9.3%;
+  align-items: center;
+  justify-content: space-between;
+  pointer-events: none;
+}
+
+.chatiamu-mark-dot {
+  width: 25%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  opacity: 0.32;
+  transform: scale(0.84);
+  background: var(--soft-lavender);
+  box-shadow: 0 0 0.2em color-mix(in oklab, var(--lavender) 78%, transparent);
+  animation: chatiamu-dot-pulse 1.15s ease-in-out infinite;
+}
+
+.chatiamu-mark-dot:nth-child(2) {
+  animation-delay: 180ms;
+}
+
+.chatiamu-mark-dot:nth-child(3) {
+  animation-delay: 360ms;
+}
+
+.chatiamu-mark-original .chatiamu-mark-dot-mask {
+  top: 40.8%;
+  left: 35.5%;
+  width: 29%;
+  height: 10%;
+}
+
+.chatiamu-mark-original .chatiamu-mark-dots {
+  top: 42.15%;
+  left: 36.65%;
+  width: 26.7%;
+  height: 6.7%;
+}
+
+.chatiamu-splash {
+  position: fixed;
+  z-index: 9999;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: var(--dark-background);
+  animation: chatiamu-splash-dismiss 420ms ease-in 1.48s both;
+}
+
+.chatiamu-splash-mark {
+  width: min(250px, 64vw);
+  border-radius: 16px;
+}
+
+.chatiamu-splash-wordmark {
+  position: absolute;
+  bottom: max(44px, calc(8vh + env(safe-area-inset-bottom)));
+  left: 50%;
+  max-width: calc(100% - 32px);
+  color: var(--dark-text-primary);
+  font-family: var(--font-body);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1.1;
+  text-align: center;
+  transform: translateX(-50%);
 }
 
 .brand-wordmark {
@@ -1232,11 +1337,33 @@
 }
 
 .chat-auth-loading {
-  display: grid;
+  display: flex;
   min-height: min(460px, 60dvh);
-  place-items: center;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
   color: var(--muted-foreground);
   font-size: 13px;
+}
+
+.chat-auth-loading-mark {
+  width: 48px;
+  flex: 0 0 auto;
+}
+
+.chat-sync-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 12px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.chat-sync-loading-mark {
+  width: 30px;
+  flex: 0 0 auto;
 }
 
 .chat-auth-page {
@@ -1294,8 +1421,9 @@
   flex: 0 0 auto;
 }
 
-.auth-loading-icon {
-  animation: auth-spin 900ms linear infinite;
+.auth-loading-mark {
+  width: 22px;
+  flex: 0 0 auto;
 }
 
 .auth-divider {
@@ -2766,9 +2894,35 @@
   color: var(--dark-text-primary);
 }
 
-@keyframes auth-spin {
+@keyframes chatiamu-mark-pulse {
+  0%,
+  100% {
+    transform: scale(0.94);
+  }
+
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes chatiamu-dot-pulse {
+  0%,
+  12% {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+
+  17%,
+  100% {
+    opacity: 0.32;
+    transform: scale(0.84);
+  }
+}
+
+@keyframes chatiamu-splash-dismiss {
   to {
-    transform: rotate(360deg);
+    visibility: hidden;
+    opacity: 0;
   }
 }
 
@@ -2844,8 +2998,15 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .auth-loading-icon {
+  .chatiamu-mark-animated,
+  .chatiamu-mark-dot,
+  .chatiamu-splash {
     animation: none;
+  }
+
+  .chatiamu-mark-dot {
+    opacity: 1;
+    transform: none;
   }
 
   *,
