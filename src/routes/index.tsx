@@ -4,19 +4,25 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowLeft,
   BadgeCheck,
+  Camera,
+  CheckCheck,
   ChevronRight,
   Compass,
   Crown,
   Heart,
   ListFilter,
   MapPin,
+  Mic,
   MessageCircle,
   Pin,
+  Phone,
+  Plus,
   RotateCcw,
   Search,
   Send,
   SlidersHorizontal,
   UserRound,
+  Video,
   X,
   Zap,
 } from "lucide-react";
@@ -1187,54 +1193,108 @@ function InboxScreen({
         ) : (
           <section className="chat-panel" aria-label={`Conversation with ${activeConversation.name}`}>
             <header className="chat-header">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="header-icon chat-back"
-                title="Back to messages"
-                aria-label="Back to messages"
-                onClick={onBack}
-              >
-                <ArrowLeft />
-              </Button>
-              <img src={activeConversation.photo} alt="" />
-              <div>
-                <h2>{activeConversation.name}</h2>
-                <p>Connected nearby</p>
+              <div className="chat-contact">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="header-icon chat-back"
+                  title="Back to messages"
+                  aria-label="Back to messages"
+                  onClick={onBack}
+                >
+                  <ArrowLeft aria-hidden="true" />
+                </Button>
+                <img className="chat-avatar" src={activeConversation.photo} alt="" />
+                <div className="chat-contact-copy">
+                  <h2>{activeConversation.name}</h2>
+                  <p><span className="chat-presence-dot" />Connected nearby</p>
+                </div>
+              </div>
+              <div className="chat-header-actions">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="chat-header-action"
+                  title="Video calls are coming soon"
+                  aria-label="Video calls are coming soon"
+                  disabled
+                >
+                  <Video aria-hidden="true" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="chat-header-action"
+                  title="Voice calls are coming soon"
+                  aria-label="Voice calls are coming soon"
+                  disabled
+                >
+                  <Phone aria-hidden="true" />
+                </Button>
               </div>
             </header>
             <div className="chat-transcript" aria-live="polite">
-              <p className="chat-date">TODAY</p>
+              <p className="chat-date"><span>Today</span></p>
               <div className="message-bubble message-incoming">
-                Hey, I found a new little gallery you might like.
+                <span>Hey, I found a new little gallery you might like.</span>
+                <span className="message-meta">2:13 PM</span>
               </div>
               <div className="message-bubble message-outgoing">
-                That sounds lovely. I’m always up for a new place.
+                <span>That sounds lovely. I’m always up for a new place.</span>
+                <span className="message-meta">2:14 PM <CheckCheck aria-hidden="true" /></span>
               </div>
               {messagesForConversation.map((message) => (
                 <div className="message-bubble message-outgoing" key={message.id}>
-                  {message.text}
+                  <span>{message.text}</span>
+                  <span className="message-meta">Now <CheckCheck aria-hidden="true" /></span>
                 </div>
               ))}
             </div>
             <form className="chat-composer" onSubmit={onSend}>
+              <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                className="chat-tool-button"
+                title="Attachments are coming soon"
+                aria-label="Attachments are coming soon"
+                disabled
+              >
+                <Plus aria-hidden="true" />
+              </Button>
+              <div className="chat-input-wrap">
               <Input
+                className="chat-composer-input"
                 type="text"
                 value={messageDraft}
                 onChange={(event) => {
                   onDraftChange(event.currentTarget.value);
                 }}
-                placeholder="Write a thoughtful hello…"
+                placeholder="Message"
                 aria-label="Write a message"
               />
+              </div>
+              <Button
+                variant="ghost"
+                size="icon"
+                type="button"
+                className="chat-tool-button chat-camera-button"
+                title="Photo sharing is coming soon"
+                aria-label="Photo sharing is coming soon"
+                disabled
+              >
+                <Camera aria-hidden="true" />
+              </Button>
               <Button
                 variant="brand"
                 size="icon"
-                type="submit"
-                title="Send message"
-                aria-label="Send message"
+                className="chat-send-button"
+                type={messageDraft.trim().length > 0 ? "submit" : "button"}
+                title={messageDraft.trim().length > 0 ? "Send message" : "Voice messages are coming soon"}
+                aria-label={messageDraft.trim().length > 0 ? "Send message" : "Voice messages are coming soon"}
+                disabled={messageDraft.trim().length === 0}
               >
-                <Send />
+                {messageDraft.trim().length > 0 ? <Send aria-hidden="true" /> : <Mic aria-hidden="true" />}
               </Button>
             </form>
           </section>
