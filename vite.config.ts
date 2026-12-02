@@ -8,8 +8,49 @@
 // hosting already compresses at the edge.
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  vite: {
+    plugins: [
+      VitePWA({
+        registerType: "autoUpdate",
+        injectRegister: null,
+        outDir: "dist/client",
+        includeAssets: ["favicon.ico", "icons/chatiamu-icon.svg", "icons/chatiamu-192.png"],
+        manifest: false,
+        devOptions: { enabled: false },
+        workbox: {
+          navigateFallback: null,
+          navigateFallbackDenylist: [/^\/~oauth(?:\/|$)/u, /^\/api(?:\/|$)/u],
+          globPatterns: ["**/*.{js,css,ico,png,svg,webmanifest}"],
+          runtimeCaching: [
+            {
+              urlPattern: ({ request, url }) =>
+                request.mode === "navigate" &&
+                /^\/(?:discover|premium)?$/u.test(url.pathname),
+              handler: "NetworkFirst",
+              options: {
+                networkTimeoutSeconds: 3,
+              },
+            },
+            {
+              urlPattern: ({ request, url }) =>
+                url.origin === self.location.origin &&
+                url.pathname.startsWith("/assets/") &&
+                /-[A-Za-z0-9_-]{8,}\./u.test(url.pathname) &&
+                (request.destination === "image" || request.destination === "font"),
+              handler: "CacheFirst",
+              options: {
+                cacheName: "chatiamu-static-media",
+                expiration: { maxEntries: 100, maxAgeSeconds: 2_592_000 },
+              },
+            },
+          ],
+        },
+      }),
+    ],
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this

@@ -22,3 +22,11 @@
 - [x] Add account sign-in so chat data can sync securely between devices.
 - [x] Persist conversations, messages, pins, and sort preference in Lovable Cloud.
 - [x] Verify keyboard resizing and signed-in persistence paths, then run project checks.
+
+## Web compatibility upgrade
+
+- [x] Improve the existing screens for phone, tablet, laptop, and wide desktop.
+- [x] Add refresh-safe URLs and browser back/forward navigation for existing sections.
+- [x] Add branded install support and guarded static-asset/offline caching without private data.
+- [x] Review accessibility, metadata, loading/empty states, and existing chat access boundaries.
+- [x] Verify key journeys at phone/tablet/desktop sizes; run lint, tests, and preview diagnostics.

@@ -58,3 +58,5 @@ them unused.
 - Keep CHATIAMU's initial experience as a frontend-only discovery prototype with navigation and screen state local to the home page; add persistence or sign-in only when requested, so the first release stays easy to explore without account setup.
 - While a conversation is open, lock the document and size the chat from the visible mobile viewport so the message scroller alone moves when the keyboard appears.
 - Keep chat persistence in `src/lib/chat-data.ts` and account gating in `src/components/ChatAuthGate.tsx` so private storage stays separate from discovery screens.
+- Keep existing app sections in one persistent route layout with individual section URLs, preserving local screen state while supporting browser history and refresh.
+- Keep PWA registration in one preview-guarded client wrapper with shared offline-path privacy rules; allowlist public network-first navigation and static assets so private data never enters the offline cache.

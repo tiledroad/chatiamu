@@ -83,25 +83,37 @@
   /* Exact CHATIAMU hex references: #171127, #5425A8, #7541D8, #9165E8, #DCCBFF, #FFFFFF, #FAF9FC, #100D18. */
   --radius: 0.5rem;
   --midnight-purple: oklch(0.1978 0.0435 294.65);
-  --royal-purple: oklch(0.4150 0.1918 292.15);
+  --royal-purple: oklch(0.415 0.1918 292.15);
   --electric-violet: oklch(0.5246 0.2164 293.24);
   --lavender: oklch(0.6151 0.1904 295.78);
   --soft-lavender: oklch(0.8729 0.0731 299.84);
   --photo-action-surface: oklch(1 0 0);
   --light-background: oklch(0.9837 0.0041 301.43);
-  --dark-background: oklch(0.1687 0.0230 296.38);
+  --dark-background: oklch(0.1687 0.023 296.38);
   --dark-text-primary: oklch(0.97 0.004 286);
   --dark-text-secondary: oklch(0.87 0.008 286);
   --dark-text-muted: oklch(0.76 0.01 286);
   --dark-text-subtle: oklch(0.66 0.012 286);
   --font-body: "DM Sans", "Avenir Next", ui-sans-serif, system-ui, sans-serif;
-  --gradient-brand: linear-gradient(135deg, var(--royal-purple) 0%, var(--electric-violet) 55%, var(--lavender) 100%);
+  --gradient-brand: linear-gradient(
+    135deg,
+    var(--royal-purple) 0%,
+    var(--electric-violet) 55%,
+    var(--lavender) 100%
+  );
   --brand-shadow: 0 10px 24px -12px color-mix(in oklab, var(--royal-purple) 58%, transparent);
   --surface-shadow: 0 8px 26px -18px color-mix(in oklab, var(--midnight-purple) 28%, transparent);
-  --surface-shadow-hover: 0 12px 30px -16px color-mix(in oklab, var(--midnight-purple) 34%, transparent);
-  --navigation-shadow: 0 -8px 24px -18px color-mix(in oklab, var(--midnight-purple) 34%, transparent);
+  --surface-shadow-hover: 0 12px 30px -16px
+    color-mix(in oklab, var(--midnight-purple) 34%, transparent);
+  --navigation-shadow: 0 -8px 24px -18px
+    color-mix(in oklab, var(--midnight-purple) 34%, transparent);
   --photo-glass: color-mix(in oklab, var(--midnight-purple) 58%, transparent);
-  --photo-scrim: linear-gradient(180deg, color-mix(in oklab, var(--midnight-purple) 14%, transparent) 0%, transparent 30%, color-mix(in oklab, var(--midnight-purple) 82%, transparent) 100%);
+  --photo-scrim: linear-gradient(
+    180deg,
+    color-mix(in oklab, var(--midnight-purple) 14%, transparent) 0%,
+    transparent 30%,
+    color-mix(in oklab, var(--midnight-purple) 82%, transparent) 100%
+  );
   --background: oklch(1 0 0);
   --foreground: var(--midnight-purple);
   --card: oklch(1 0 0);
@@ -700,7 +712,9 @@
   border-color: var(--lavender);
   background: color-mix(in oklab, var(--soft-lavender) 30%, var(--photo-action-surface));
   color: var(--primary);
-  box-shadow: 0 0 0 2px color-mix(in oklab, var(--lavender) 22%, transparent), 0 8px 18px color-mix(in oklab, var(--midnight-purple) 20%, transparent);
+  box-shadow:
+    0 0 0 2px color-mix(in oklab, var(--lavender) 22%, transparent),
+    0 8px 18px color-mix(in oklab, var(--midnight-purple) 20%, transparent);
 }
 
 .photo-action-message {
@@ -1137,7 +1151,11 @@
 .member-tile-shade {
   position: absolute;
   inset: 35% 0 0;
-  background: linear-gradient(180deg, transparent, color-mix(in oklab, var(--midnight-purple) 84%, transparent));
+  background: linear-gradient(
+    180deg,
+    transparent,
+    color-mix(in oklab, var(--midnight-purple) 84%, transparent)
+  );
 }
 
 .member-tile-content {
@@ -2578,71 +2596,73 @@
   }
 }
 
-html:has(.chat-panel),
-body:has(.chat-panel) {
-  height: var(--chat-viewport-height, 100dvh);
-  min-height: 0;
-  overflow: hidden;
-  overscroll-behavior: none;
-}
+@media (max-width: 959px) {
+  html:has(.chat-panel),
+  body:has(.chat-panel) {
+    height: var(--chat-viewport-height, 100dvh);
+    min-height: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
 
-body:has(.chat-panel) {
-  position: fixed;
-  inset: 0;
-  width: 100%;
-}
+  body:has(.chat-panel) {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+  }
 
-.chatiamu-shell:has(.chat-panel) {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  background: var(--dark-background);
-}
+  .chatiamu-shell:has(.chat-panel) {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--dark-background);
+  }
 
-.chatiamu-shell:has(.chat-panel) .app-header,
-.chatiamu-shell:has(.chat-panel) .bottom-nav,
-.chatiamu-shell:has(.chat-panel) .conversation-column {
-  display: none;
-}
+  .chatiamu-shell:has(.chat-panel) .app-header,
+  .chatiamu-shell:has(.chat-panel) .bottom-nav,
+  .chatiamu-shell:has(.chat-panel) .conversation-column {
+    display: none;
+  }
 
-.chatiamu-shell:has(.chat-panel) .main-view {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  min-height: 0;
-  flex: 1 1 auto;
-  margin: 0;
-  padding: 0;
-}
+  .chatiamu-shell:has(.chat-panel) .main-view {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    min-height: 0;
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 0;
+  }
 
-.chatiamu-shell:has(.chat-panel) .inbox-page {
-  width: 100%;
-  max-width: none;
-  height: 100%;
-  margin: 0;
-}
+  .chatiamu-shell:has(.chat-panel) .inbox-page {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    margin: 0;
+  }
 
-.chatiamu-shell:has(.chat-panel) .inbox-layout {
-  height: 100%;
-  min-height: 0;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 0;
-}
+  .chatiamu-shell:has(.chat-panel) .inbox-layout {
+    height: 100%;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
 
-.chatiamu-shell:has(.chat-panel) .chat-panel {
-  width: 100%;
-  height: 100%;
-  min-height: 0;
-  margin: 0;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
+  .chatiamu-shell:has(.chat-panel) .chat-panel {
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
 
-.chatiamu-shell:has(.chat-panel) .chat-back {
-  display: inline-flex;
+  .chatiamu-shell:has(.chat-panel) .chat-back {
+    display: inline-flex;
+  }
 }
 
 /* Chat colors follow the theme: light by default, midnight only in dark mode. */
@@ -2749,6 +2769,77 @@ body:has(.chat-panel) {
 @keyframes auth-spin {
   to {
     transform: rotate(360deg);
+  }
+}
+
+@media (min-width: 1280px) {
+  .header-inner {
+    width: min(calc(100% - 236px), 1360px);
+    margin-left: 236px;
+    margin-right: auto;
+  }
+
+  .main-view {
+    width: min(calc(100% - 236px), 1360px);
+    margin-left: 236px;
+    margin-right: auto;
+    padding-bottom: 42px;
+  }
+
+  .bottom-nav {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 14px;
+    width: 196px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding: 8px;
+    transform: translateY(-50%);
+    border-radius: 12px;
+  }
+
+  .nav-item {
+    height: 48px;
+    min-height: 48px;
+    justify-content: flex-start;
+    gap: 10px;
+    padding: 6px 10px;
+    text-align: left;
+    text-decoration: none;
+  }
+
+  .nav-item.is-active {
+    justify-content: flex-start;
+  }
+
+  .nav-icon-wrap {
+    width: 34px;
+    height: 34px;
+  }
+
+  .nav-label {
+    font-size: 12px;
+  }
+
+  .nav-count {
+    top: 3px;
+    left: 34px;
+  }
+
+  .inbox-layout {
+    min-height: min(800px, calc(100dvh - 170px));
+  }
+
+  .conversation-column {
+    max-height: calc(100dvh - 170px);
+    overflow-y: auto;
+  }
+
+  .chat-panel,
+  .empty-chat {
+    height: min(800px, calc(100dvh - 170px));
+    min-height: 600px;
   }
 }
 

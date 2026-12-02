@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import type { Session } from "@supabase/supabase-js";
 import {
   ArrowLeft,
@@ -57,6 +57,14 @@ import renPortrait from "@/assets/featured-profile.jpg";
 type TabKey = "meet" | "discover" | "likes" | "messages" | "me";
 type LikesView = "received" | "sent" | "visitors";
 type ConversationSortOrder = "newest" | "oldest";
+
+const routeByTab: Record<TabKey, "/" | "/discover" | "/likes" | "/messages" | "/profile"> = {
+  meet: "/",
+  discover: "/discover",
+  likes: "/likes",
+  messages: "/messages",
+  me: "/profile",
+};
 
 type Profile = {
   id: string;
@@ -158,31 +166,26 @@ const conversations: Array<Conversation> = [
   },
 ];
 
-export const Route = createFileRoute("/")({
-  head: () => ({
-    meta: [
-      { title: "CHATIAMU — Discover. Connect. Belong." },
-      {
-        name: "description",
-        content: "Meet people who make your world feel a little closer.",
-      },
-      {
-        property: "og:title",
-        content: "CHATIAMU — Discover. Connect. Belong.",
-      },
-      {
-        property: "og:description",
-        content: "Meet people who make your world feel a little closer.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
+export const Route = createFileRoute("/_app")({
   component: Index,
 });
 
 function Index() {
-  const [activeTab, setActiveTab] = useState<TabKey>("meet");
+  const navigate = useNavigate();
+  const currentPathname = useRouterState({ select: (state) => state.location.pathname });
+  const currentSearch = useRouterState({ select: (state) => state.location.searchStr });
+  const requestedConversationId = new URLSearchParams(currentSearch).get("chat");
+  const activeTab: TabKey =
+    currentPathname === "/discover"
+      ? "discover"
+      : currentPathname === "/likes"
+        ? "likes"
+        : currentPathname === "/messages"
+          ? "messages"
+          : currentPathname === "/profile" || currentPathname === "/premium"
+            ? "me"
+            : "meet";
+  const premiumOpen = currentPathname === "/premium";
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [maximumAge, setMaximumAge] = useState(38);
   const [distance, setDistance] = useState(40);
@@ -196,7 +199,8 @@ function Index() {
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [pinnedConversationIds, setPinnedConversationIds] = useState<Array<string>>([]);
   const [savedConversations, setSavedConversations] = useState<Array<SavedConversation>>([]);
-  const [conversationSortOrder, setConversationSortOrder] = useState<ConversationSortOrder>("newest");
+  const [conversationSortOrder, setConversationSortOrder] =
+    useState<ConversationSortOrder>("newest");
   const [messageDraft, setMessageDraft] = useState("");
   const [sentMessages, setSentMessages] = useState<Array<SavedMessage>>([]);
   const [chatAccount, setChatAccount] = useState<ChatAccount | null>(null);
@@ -206,7 +210,6 @@ function Index() {
   const [profileName, setProfileName] = useState("");
   const [profileBio, setProfileBio] = useState("");
   const [profilePhoto, setProfilePhoto] = useState("");
-  const [premiumOpen, setPremiumOpen] = useState(false);
   const [darkMode, setDarkMode] = useState(false);
   const [notice, setNotice] = useState("");
 
@@ -217,6 +220,15 @@ function Index() {
       }
     };
   }, [profilePhoto]);
+
+  useEffect(() => {
+    const isKnownConversation =
+      requestedConversationId !== null &&
+      conversations.some((conversation) => conversation.id === requestedConversationId);
+    setActiveConversationId(
+      currentPathname === "/messages" && isKnownConversation ? requestedConversationId : null,
+    );
+  }, [currentPathname, requestedConversationId]);
 
   useEffect(() => {
     let active = true;
@@ -329,6 +341,9 @@ function Index() {
   useEffect(() => {
     const visualViewport = window.visualViewport;
     const syncChatViewport = () => {
+      if (!window.matchMedia("(max-width: 959px)").matches) {
+        return;
+      }
       document.documentElement.style.setProperty(
         "--chat-viewport-height",
         `${visualViewport?.height ?? window.innerHeight}px`,
@@ -373,9 +388,20 @@ function Index() {
   const activeConversation =
     conversations.find((conversation) => conversation.id === activeConversationId) ?? null;
 
+  function navigateToTab(tab: TabKey): void {
+    if (currentPathname !== routeByTab[tab]) {
+      void navigate({ to: routeByTab[tab] });
+    }
+  }
+
+  function clearNavigationState(): void {
+    setFiltersOpen(false);
+    setNotice("");
+  }
+
   function openFilters(): void {
     const wasOnMeet = activeTab === "meet";
-    setActiveTab("meet");
+    navigateToTab("meet");
     setFiltersOpen(wasOnMeet ? !filtersOpen : true);
     setNotice("");
   }
@@ -421,7 +447,7 @@ function Index() {
 
   function openConversation(conversationId: string): void {
     setActiveConversationId(conversationId);
-    setActiveTab("messages");
+    void navigate({ to: "/messages", search: { chat: conversationId } });
     setNotice("");
   }
 
@@ -478,9 +504,10 @@ function Index() {
   }
 
   function openPremium(): void {
-    setActiveTab("me");
     setFiltersOpen(false);
-    setPremiumOpen(true);
+    if (currentPathname !== "/premium") {
+      void navigate({ to: "/premium" });
+    }
     setNotice("");
   }
 
@@ -489,7 +516,7 @@ function Index() {
     if (selectedIndex >= 0) {
       setProfileIndex(selectedIndex);
       setProfileDetailsOpen(false);
-      setActiveTab("meet");
+      changeTab("meet");
       setNotice("");
     }
   }
@@ -559,18 +586,13 @@ function Index() {
   }
 
   function changeTab(tab: TabKey): void {
-    setActiveTab(tab);
-    setFiltersOpen(false);
-    setPremiumOpen(false);
-    setNotice("");
+    clearNavigationState();
+    navigateToTab(tab);
   }
 
   return (
     <div className={`chatiamu-shell${darkMode ? " dark" : ""}`}>
-      <SiteHeader
-        onFilters={openFilters}
-        onBoost={openPremium}
-      />
+      <SiteHeader onFilters={openFilters} onBoost={openPremium} />
       <main className="main-view">
         <p className={`app-notice${notice.length > 0 ? " is-visible" : ""}`} role="status">
           {notice}
@@ -636,7 +658,7 @@ function Index() {
                 messageSaving={messageSaving}
                 onOpenLikes={() => {
                   setLikesView("received");
-                  setActiveTab("likes");
+                  changeTab("likes");
                 }}
                 onOpen={openConversation}
                 onTogglePin={(conversationId) => {
@@ -647,6 +669,7 @@ function Index() {
                 }}
                 onBack={() => {
                   setActiveConversationId(null);
+                  void navigate({ to: "/messages", search: {}, replace: true });
                 }}
                 onDraftChange={setMessageDraft}
                 onSend={(event) => {
@@ -655,14 +678,16 @@ function Index() {
               />
             )
           ) : (
-            <div className="chat-auth-loading" role="status">Checking your account…</div>
+            <div className="chat-auth-loading" role="status">
+              Checking your account…
+            </div>
           )
         ) : null}
         {activeTab === "me" ? (
           premiumOpen ? (
             <PremiumScreen
               onBack={() => {
-                setPremiumOpen(false);
+                changeTab("me");
               }}
             />
           ) : (
@@ -678,10 +703,10 @@ function Index() {
               onProfilePhotoChange={changeProfilePhoto}
               onSave={saveProfile}
               onPremium={() => {
-                setPremiumOpen(true);
+                openPremium();
               }}
               onSignInToSync={() => {
-                setActiveTab("messages");
+                changeTab("messages");
               }}
               onSignOut={() => {
                 void signOut();
@@ -697,10 +722,11 @@ function Index() {
       </main>
       <BottomNavigation
         activeTab={activeTab}
-        onChange={changeTab}
+        onChange={clearNavigationState}
         profileName={profileName}
         profilePhoto={profilePhoto}
       />
+      <Outlet />
     </div>
   );
 }
@@ -764,78 +790,106 @@ function BottomNavigation({
   return (
     <nav className="bottom-nav" aria-label="Main navigation">
       <Button
+        asChild
         variant="ghost"
         className={`nav-item${activeTab === "meet" ? " is-active" : ""}`}
-        aria-pressed={activeTab === "meet"}
-        onClick={() => {
-          onChange("meet");
-        }}
+        aria-current={activeTab === "meet" ? "page" : undefined}
       >
-        <span className="nav-icon-wrap">
-          <Heart aria-hidden="true" fill={activeTab === "meet" ? "currentColor" : "none"} />
-        </span>
-        <span className="nav-label">Meet</span>
+        <Link
+          to={routeByTab.meet}
+          onClick={() => {
+            onChange("meet");
+          }}
+        >
+          <span className="nav-icon-wrap">
+            <Heart aria-hidden="true" fill={activeTab === "meet" ? "currentColor" : "none"} />
+          </span>
+          <span className="nav-label">Meet</span>
+        </Link>
       </Button>
       <Button
+        asChild
         variant="ghost"
         className={`nav-item${activeTab === "discover" ? " is-active" : ""}`}
-        aria-pressed={activeTab === "discover"}
-        onClick={() => {
-          onChange("discover");
-        }}
+        aria-current={activeTab === "discover" ? "page" : undefined}
       >
-        <span className="nav-icon-wrap">
-          <Compass aria-hidden="true" />
-        </span>
-        <span className="nav-label">Discover</span>
+        <Link
+          to={routeByTab.discover}
+          onClick={() => {
+            onChange("discover");
+          }}
+        >
+          <span className="nav-icon-wrap">
+            <Compass aria-hidden="true" />
+          </span>
+          <span className="nav-label">Discover</span>
+        </Link>
       </Button>
       <Button
+        asChild
         variant="ghost"
         className={`nav-item${activeTab === "likes" ? " is-active" : ""}`}
-        aria-pressed={activeTab === "likes"}
-        onClick={() => {
-          onChange("likes");
-        }}
+        aria-current={activeTab === "likes" ? "page" : undefined}
       >
-        <span className="nav-icon-wrap">
-          <Heart aria-hidden="true" fill={activeTab === "likes" ? "currentColor" : "none"} />
-        </span>
-        <span className="nav-count">2</span>
-        <span className="nav-label">Likes</span>
+        <Link
+          to={routeByTab.likes}
+          onClick={() => {
+            onChange("likes");
+          }}
+        >
+          <span className="nav-icon-wrap">
+            <Heart aria-hidden="true" fill={activeTab === "likes" ? "currentColor" : "none"} />
+          </span>
+          <span className="nav-count">2</span>
+          <span className="nav-label">Likes</span>
+        </Link>
       </Button>
       <Button
+        asChild
         variant="ghost"
         className={`nav-item${activeTab === "messages" ? " is-active" : ""}`}
-        aria-pressed={activeTab === "messages"}
-        onClick={() => {
-          onChange("messages");
-        }}
+        aria-current={activeTab === "messages" ? "page" : undefined}
       >
-        <span className="nav-icon-wrap">
-          <MessageCircle aria-hidden="true" fill={activeTab === "messages" ? "currentColor" : "none"} />
-        </span>
-        <span className="nav-label">Messages</span>
+        <Link
+          to={routeByTab.messages}
+          onClick={() => {
+            onChange("messages");
+          }}
+        >
+          <span className="nav-icon-wrap">
+            <MessageCircle
+              aria-hidden="true"
+              fill={activeTab === "messages" ? "currentColor" : "none"}
+            />
+          </span>
+          <span className="nav-label">Messages</span>
+        </Link>
       </Button>
       <Button
+        asChild
         variant="ghost"
         className={`nav-item${activeTab === "me" ? " is-active" : ""}`}
-        aria-pressed={activeTab === "me"}
-        onClick={() => {
-          onChange("me");
-        }}
+        aria-current={activeTab === "me" ? "page" : undefined}
       >
-        <span className={`nav-icon-wrap${profilePhoto.length > 0 ? " nav-profile-photo" : ""}`}>
-          {profilePhoto.length > 0 ? (
-            <img src={profilePhoto} alt="" />
-          ) : profileName.trim().length > 0 ? (
-            <span className="nav-profile-initial" aria-hidden="true">
-              {profileName.trim().charAt(0).toUpperCase()}
-            </span>
-          ) : (
-            <UserRound aria-hidden="true" />
-          )}
-        </span>
-        <span className="nav-label">Me</span>
+        <Link
+          to={routeByTab.me}
+          onClick={() => {
+            onChange("me");
+          }}
+        >
+          <span className={`nav-icon-wrap${profilePhoto.length > 0 ? " nav-profile-photo" : ""}`}>
+            {profilePhoto.length > 0 ? (
+              <img src={profilePhoto} alt="" />
+            ) : profileName.trim().length > 0 ? (
+              <span className="nav-profile-initial" aria-hidden="true">
+                {profileName.trim().charAt(0).toUpperCase()}
+              </span>
+            ) : (
+              <UserRound aria-hidden="true" />
+            )}
+          </span>
+          <span className="nav-label">Me</span>
+        </Link>
       </Button>
     </nav>
   );
@@ -881,7 +935,13 @@ function MeetScreen({
 
       <section className="discover-center" aria-label="Meet people">
         <article className="profile-card" aria-label={`${profile.name}, age ${profile.age}`}>
-          <img className="profile-photo" src={profile.photo} alt={`${profile.name} outdoors in the city`} />
+          <img
+            className="profile-photo"
+            src={profile.photo}
+            alt={`${profile.name} outdoors in the city`}
+            fetchPriority="high"
+            decoding="async"
+          />
           <div className="profile-progress" aria-label="Profile photo 1 of 1">
             <span />
           </div>
@@ -985,7 +1045,7 @@ function MeetScreen({
         <div className="nearby-list">
           {suggestions.map((suggestion) => (
             <div className="nearby-person" key={suggestion.id}>
-              <img src={suggestion.photo} alt="" />
+              <img src={suggestion.photo} alt="" loading="lazy" decoding="async" />
               <div>
                 <p className="nearby-name">
                   {suggestion.name}, {suggestion.age}
@@ -1032,7 +1092,7 @@ function ExploreScreen({ profiles: discoverProfiles, onSelect }: ExploreScreenPr
               onSelect(profile.id);
             }}
           >
-            <img src={profile.photo} alt="" />
+            <img src={profile.photo} alt="" loading="lazy" decoding="async" />
             <span className="explore-profile-copy">
               <span className="explore-profile-name">
                 {profile.name}, {profile.age}
@@ -1190,7 +1250,12 @@ function LikesScreen({ view, profiles: shownProfiles, onChangeView, onMessage }:
         <div className="likes-grid">
           {shownProfiles.map((profile) => (
             <article className="member-tile" key={profile.id}>
-              <img src={profile.photo} alt={`${profile.name}, ${profile.age}`} />
+              <img
+                src={profile.photo}
+                alt={`${profile.name}, ${profile.age}`}
+                loading="lazy"
+                decoding="async"
+              />
               <div className="member-tile-shade" />
               <div className="member-tile-content">
                 <div>
@@ -1321,7 +1386,9 @@ function InboxScreen({
       aria-busy={chatDataLoading}
     >
       <div className="inbox-layout">
-        <div className={`conversation-column${activeConversation === null ? "" : " is-hidden-mobile"}`}>
+        <div
+          className={`conversation-column${activeConversation === null ? "" : " is-hidden-mobile"}`}
+        >
           <div className="inbox-overview">
             <div className="screen-heading inbox-screen-heading">
               <div>
@@ -1351,8 +1418,12 @@ function InboxScreen({
                       }
                     }}
                   >
-                    <DropdownMenuRadioItem value="newest">Newest messages first</DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="oldest">Oldest messages first</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="newest">
+                      Newest messages first
+                    </DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="oldest">
+                      Oldest messages first
+                    </DropdownMenuRadioItem>
                   </DropdownMenuRadioGroup>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -1415,7 +1486,13 @@ function InboxScreen({
               <Button variant="ghost" className="inbox-likes-callout" onClick={onOpenLikes}>
                 <span className="inbox-likes-avatars" aria-hidden="true">
                   {newLikes.slice(0, 2).map((profile) => (
-                    <img key={profile.id} src={profile.photo} alt="" />
+                    <img
+                      key={profile.id}
+                      src={profile.photo}
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                    />
                   ))}
                 </span>
                 <span className="inbox-likes-copy">
@@ -1436,7 +1513,9 @@ function InboxScreen({
             <span>{filteredConversations.length}</span>
           </div>
           {chatDataLoading ? (
-            <p className="chat-sync-status" role="status">Loading your saved chats…</p>
+            <p className="chat-sync-status" role="status">
+              Loading your saved chats…
+            </p>
           ) : null}
           <div className="conversation-list" aria-label="Recent conversations">
             {filteredConversations.length > 0 ? (
@@ -1467,12 +1546,16 @@ function InboxScreen({
                         onOpen(conversation.id);
                       }}
                     >
-                      <img src={conversation.photo} alt="" />
+                      <img src={conversation.photo} alt="" loading="lazy" decoding="async" />
                       <span className="conversation-copy">
                         <span className="conversation-title">
                           {conversation.name}
-                          {isPinned ? <Pin className="conversation-pin-indicator" aria-label="Pinned" /> : null}
-                          {conversation.unread ? <span className="unread-dot" aria-label="Unread" /> : null}
+                          {isPinned ? (
+                            <Pin className="conversation-pin-indicator" aria-label="Pinned" />
+                          ) : null}
+                          {conversation.unread ? (
+                            <span className="unread-dot" aria-label="Unread" />
+                          ) : null}
                         </span>
                         <span className="conversation-preview">{preview}</span>
                       </span>
@@ -1482,8 +1565,16 @@ function InboxScreen({
                       variant="ghost"
                       size="icon"
                       className={`conversation-pin${isPinned ? " is-pinned" : ""}`}
-                      title={isPinned ? `Unpin ${conversation.name} chat` : `Pin ${conversation.name} chat`}
-                      aria-label={isPinned ? `Unpin ${conversation.name} chat` : `Pin ${conversation.name} chat`}
+                      title={
+                        isPinned
+                          ? `Unpin ${conversation.name} chat`
+                          : `Pin ${conversation.name} chat`
+                      }
+                      aria-label={
+                        isPinned
+                          ? `Unpin ${conversation.name} chat`
+                          : `Pin ${conversation.name} chat`
+                      }
                       aria-pressed={isPinned}
                       disabled={chatDataLoading}
                       onClick={() => {
@@ -1511,7 +1602,10 @@ function InboxScreen({
             <p>Choose a conversation to pick up where you left off.</p>
           </div>
         ) : (
-          <section className="chat-panel" aria-label={`Conversation with ${activeConversation.name}`}>
+          <section
+            className="chat-panel"
+            aria-label={`Conversation with ${activeConversation.name}`}
+          >
             <header className="chat-header">
               <div className="chat-contact">
                 <Button
@@ -1527,7 +1621,10 @@ function InboxScreen({
                 <img className="chat-avatar" src={activeConversation.photo} alt="" />
                 <div className="chat-contact-copy">
                   <h2>{activeConversation.name}</h2>
-                  <p><span className="chat-presence-dot" />Connected nearby</p>
+                  <p>
+                    <span className="chat-presence-dot" />
+                    Connected nearby
+                  </p>
                 </div>
               </div>
               <div className="chat-header-actions">
@@ -1554,19 +1651,25 @@ function InboxScreen({
               </div>
             </header>
             <div className="chat-transcript" aria-live="polite" ref={transcriptRef}>
-              <p className="chat-date"><span>Today</span></p>
+              <p className="chat-date">
+                <span>Today</span>
+              </p>
               <div className="message-bubble message-incoming">
                 <span>Hey, I found a new little gallery you might like.</span>
                 <span className="message-meta">2:13 PM</span>
               </div>
               <div className="message-bubble message-outgoing">
                 <span>That sounds lovely. I’m always up for a new place.</span>
-                <span className="message-meta">2:14 PM <CheckCheck aria-hidden="true" /></span>
+                <span className="message-meta">
+                  2:14 PM <CheckCheck aria-hidden="true" />
+                </span>
               </div>
               {messagesForConversation.map((message) => (
                 <div className="message-bubble message-outgoing" key={message.id}>
                   <span>{message.text}</span>
-                  <span className="message-meta">Now <CheckCheck aria-hidden="true" /></span>
+                  <span className="message-meta">
+                    Now <CheckCheck aria-hidden="true" />
+                  </span>
                 </div>
               ))}
             </div>
@@ -1583,23 +1686,23 @@ function InboxScreen({
                 <Plus aria-hidden="true" />
               </Button>
               <div className="chat-input-wrap">
-              <Input
-                className="chat-composer-input"
-                type="text"
-                value={messageDraft}
-                onChange={(event) => {
-                  onDraftChange(event.currentTarget.value);
-                }}
-                placeholder="Message"
-                aria-label="Write a message"
-                maxLength={4000}
-                onFocus={() => {
-                  const transcript = transcriptRef.current;
-                  if (transcript !== null) {
-                    transcript.scrollTop = transcript.scrollHeight;
-                  }
-                }}
-              />
+                <Input
+                  className="chat-composer-input"
+                  type="text"
+                  value={messageDraft}
+                  onChange={(event) => {
+                    onDraftChange(event.currentTarget.value);
+                  }}
+                  placeholder="Message"
+                  aria-label="Write a message"
+                  maxLength={4000}
+                  onFocus={() => {
+                    const transcript = transcriptRef.current;
+                    if (transcript !== null) {
+                      transcript.scrollTop = transcript.scrollHeight;
+                    }
+                  }}
+                />
               </div>
               <Button
                 variant="ghost"
@@ -1617,11 +1720,19 @@ function InboxScreen({
                 size="icon"
                 className="chat-send-button"
                 type={messageDraft.trim().length > 0 ? "submit" : "button"}
-                title={messageDraft.trim().length > 0 ? "Send message" : "Voice messages are coming soon"}
-                aria-label={messageDraft.trim().length > 0 ? "Send message" : "Voice messages are coming soon"}
+                title={
+                  messageDraft.trim().length > 0 ? "Send message" : "Voice messages are coming soon"
+                }
+                aria-label={
+                  messageDraft.trim().length > 0 ? "Send message" : "Voice messages are coming soon"
+                }
                 disabled={chatDataLoading || messageSaving || messageDraft.trim().length === 0}
               >
-                {messageDraft.trim().length > 0 ? <Send aria-hidden="true" /> : <Mic aria-hidden="true" />}
+                {messageDraft.trim().length > 0 ? (
+                  <Send aria-hidden="true" />
+                ) : (
+                  <Mic aria-hidden="true" />
+                )}
               </Button>
             </form>
           </section>
@@ -1686,7 +1797,11 @@ function ProfileScreen({
                 <img
                   className="profile-placeholder-avatar profile-photo-preview"
                   src={profilePhoto}
-                  alt={profileName.trim().length > 0 ? `${profileName.trim()} profile photo` : "Your profile photo"}
+                  alt={
+                    profileName.trim().length > 0
+                      ? `${profileName.trim()} profile photo`
+                      : "Your profile photo"
+                  }
                 />
               ) : (
                 <div className="profile-placeholder-avatar" aria-hidden="true">
@@ -1760,7 +1875,9 @@ function ProfileScreen({
           </section>
 
           <section className="profile-links" aria-labelledby="profile-links-title">
-            <p className="eyebrow" id="profile-links-title">YOUR CHATIAMU</p>
+            <p className="eyebrow" id="profile-links-title">
+              YOUR CHATIAMU
+            </p>
             <div className="appearance-setting">
               <div className="appearance-copy">
                 <span className="appearance-title">Dark mode</span>
@@ -1835,11 +1952,19 @@ function PremiumScreen({ onBack }: PremiumScreenProps) {
           A considered set of extras for people who want to meet with more intention.
         </p>
         <ul className="premium-benefits">
-          <li><Heart aria-hidden="true" /> See the people who already like you</li>
-          <li><Compass aria-hidden="true" /> Discover beyond your usual neighborhood</li>
-          <li><BadgeCheck aria-hidden="true" /> Give your profile a little more visibility</li>
+          <li>
+            <Heart aria-hidden="true" /> See the people who already like you
+          </li>
+          <li>
+            <Compass aria-hidden="true" /> Discover beyond your usual neighborhood
+          </li>
+          <li>
+            <BadgeCheck aria-hidden="true" /> Give your profile a little more visibility
+          </li>
         </ul>
-        <p className="premium-preview-note">Membership plans and payments are not connected in this preview.</p>
+        <p className="premium-preview-note">
+          Membership plans and payments are not connected in this preview.
+        </p>
         <Button variant="brand" className="premium-return" onClick={onBack}>
           Return to your profile
         </Button>

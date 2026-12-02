@@ -1,0 +1,25 @@
+{
+  "id": "/",
+  "name": "CHATIAMU — Discover. Connect. Belong.",
+  "short_name": "CHATIAMU",
+  "description": "Meet people who make your world feel a little closer.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FAF9FC",
+  "theme_color": "#5425A8",
+  "icons": [
+    {
+      "src": "/icons/chatiamu-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/chatiamu-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
