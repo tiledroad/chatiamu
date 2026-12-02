@@ -4,7 +4,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowLeft,
   BadgeCheck,
-  Bell,
   ChevronDown,
   ChevronRight,
   Compass,
@@ -12,11 +11,13 @@ import {
   Heart,
   MapPin,
   MessageCircle,
+  RotateCcw,
   Send,
   SlidersHorizontal,
   Star,
   UserRound,
   X,
+  Zap,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -26,7 +27,7 @@ import ashaPortrait from "@/assets/likes-profile-2.jpg";
 import mayaPortrait from "@/assets/likes-profile-1.jpg";
 import renPortrait from "@/assets/featured-profile.jpg";
 
-type TabKey = "discover" | "likes" | "messages" | "me";
+type TabKey = "meet" | "discover" | "likes" | "messages" | "me";
 type LikesView = "received" | "sent" | "visitors";
 
 type Profile = {
@@ -53,6 +54,12 @@ type SentMessage = {
   id: string;
   conversationId: string;
   text: string;
+};
+
+type DecisionHistory = {
+  profileIndex: number;
+  profileId: string;
+  addedLike: boolean;
 };
 
 const firstProfile: Profile = {
@@ -91,6 +98,14 @@ const profiles: Array<Profile> = [
 ];
 
 const conversations: Array<Conversation> = [
+  {
+    id: "ren",
+    name: "Ren",
+    photo: renPortrait,
+    preview: "It’s nice to meet you.",
+    time: "Now",
+    unread: false,
+  },
   {
     id: "maya",
     name: "Maya",
@@ -133,7 +148,7 @@ export const Route = createFileRoute("/")({
 });
 
 function Index() {
-  const [activeTab, setActiveTab] = useState<TabKey>("discover");
+  const [activeTab, setActiveTab] = useState<TabKey>("meet");
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [maximumAge, setMaximumAge] = useState(38);
   const [distance, setDistance] = useState(40);
@@ -143,6 +158,7 @@ function Index() {
   const [profileDetailsOpen, setProfileDetailsOpen] = useState(false);
   const [likesView, setLikesView] = useState<LikesView>("received");
   const [likedIds, setLikedIds] = useState<Array<string>>([]);
+  const [lastDecision, setLastDecision] = useState<DecisionHistory | null>(null);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [messageDraft, setMessageDraft] = useState("");
   const [sentMessages, setSentMessages] = useState<Array<SentMessage>>([]);
@@ -161,22 +177,44 @@ function Index() {
     conversations.find((conversation) => conversation.id === activeConversationId) ?? null;
 
   function openFilters(): void {
-    const wasDiscovering = activeTab === "discover";
-    setActiveTab("discover");
-    setFiltersOpen(wasDiscovering ? !filtersOpen : true);
+    const wasOnMeet = activeTab === "meet";
+    setActiveTab("meet");
+    setFiltersOpen(wasOnMeet ? !filtersOpen : true);
+    setNotice("");
   }
 
-  function decideOnProfile(liked: boolean): void {
+  function decideOnProfile(liked: boolean, special: boolean = false): void {
+    const alreadyLiked = likedIds.includes(activeProfile.id);
     if (liked) {
       setLikedIds((current) =>
         current.includes(activeProfile.id) ? current : [...current, activeProfile.id],
       );
-      setNotice(`You sent a like to ${activeProfile.name}.`);
+      setNotice(`${special ? "Special like" : "Like"} sent to ${activeProfile.name}.`);
     } else {
       setNotice(`You passed on ${activeProfile.name}.`);
     }
+    setLastDecision({
+      profileIndex,
+      profileId: activeProfile.id,
+      addedLike: liked && !alreadyLiked,
+    });
     setProfileIndex((current) => (current + 1) % profiles.length);
     setProfileDetailsOpen(false);
+  }
+
+  function undoDecision(): void {
+    if (lastDecision === null) {
+      setNotice("There is nothing to undo yet.");
+      return;
+    }
+    setProfileIndex(lastDecision.profileIndex);
+    if (lastDecision.addedLike) {
+      setLikedIds((current) => current.filter((profileId) => profileId !== lastDecision.profileId));
+    }
+    setLastDecision(null);
+    setProfileDetailsOpen(false);
+    const previousProfile = profiles[lastDecision.profileIndex] ?? firstProfile;
+    setNotice(`Back to ${previousProfile.name}.`);
   }
 
   function saveFilters(): void {
@@ -187,6 +225,24 @@ function Index() {
   function openConversation(conversationId: string): void {
     setActiveConversationId(conversationId);
     setActiveTab("messages");
+    setNotice("");
+  }
+
+  function openPremium(): void {
+    setActiveTab("me");
+    setFiltersOpen(false);
+    setPremiumOpen(true);
+    setNotice("");
+  }
+
+  function selectProfile(profileId: string): void {
+    const selectedIndex = profiles.findIndex((profile) => profile.id === profileId);
+    if (selectedIndex >= 0) {
+      setProfileIndex(selectedIndex);
+      setProfileDetailsOpen(false);
+      setActiveTab("meet");
+      setNotice("");
+    }
   }
 
   function sendMessage(event: SyntheticEvent<HTMLFormElement>): void {
@@ -215,21 +271,20 @@ function Index() {
     setActiveTab(tab);
     setFiltersOpen(false);
     setPremiumOpen(false);
+    setNotice("");
   }
 
   return (
     <div className="chatiamu-shell">
       <SiteHeader
         onFilters={openFilters}
-        onNotifications={() => {
-          setNotice("You are all caught up.");
-        }}
+        onBoost={openPremium}
       />
       <main className="main-view">
         <p className={`app-notice${notice.length > 0 ? " is-visible" : ""}`} role="status">
           {notice}
         </p>
-        {activeTab === "discover" ? (
+        {activeTab === "meet" ? (
           <>
             {filtersOpen ? (
               <FiltersPanel
@@ -247,20 +302,22 @@ function Index() {
                 onSave={saveFilters}
               />
             ) : null}
-            <DiscoverScreen
+            <MeetScreen
               profile={activeProfile}
               suggestions={incomingProfiles}
               detailsOpen={profileDetailsOpen}
               onDecision={decideOnProfile}
+              onUndo={undoDecision}
               onToggleDetails={() => {
                 setProfileDetailsOpen((current) => !current);
               }}
               onFilters={openFilters}
-              onLikes={() => {
-                changeTab("likes");
-              }}
+              onMessage={openConversation}
             />
           </>
+        ) : null}
+        {activeTab === "discover" ? (
+          <ExploreScreen profiles={profiles} onSelect={selectProfile} />
         ) : null}
         {activeTab === "likes" ? (
           <LikesScreen
@@ -317,10 +374,10 @@ function Index() {
 
 type SiteHeaderProps = {
   onFilters: () => void;
-  onNotifications: () => void;
+  onBoost: () => void;
 };
 
-function SiteHeader({ onFilters, onNotifications }: SiteHeaderProps) {
+function SiteHeader({ onFilters, onBoost }: SiteHeaderProps) {
   return (
     <header className="app-header">
       <div className="header-inner">
@@ -335,22 +392,22 @@ function SiteHeader({ onFilters, onNotifications }: SiteHeaderProps) {
           <Button
             variant="ghost"
             size="icon"
+            className="header-icon header-boost"
+            title="CHATIAMU Premium"
+            aria-label="CHATIAMU Premium"
+            onClick={onBoost}
+          >
+            <Zap />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
             className="header-icon"
             title="Discovery filters"
             aria-label="Discovery filters"
             onClick={onFilters}
           >
             <SlidersHorizontal />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="header-icon"
-            title="Notifications"
-            aria-label="Notifications"
-            onClick={onNotifications}
-          >
-            <Bell />
           </Button>
         </div>
       </div>
@@ -366,6 +423,17 @@ type BottomNavigationProps = {
 function BottomNavigation({ activeTab, onChange }: BottomNavigationProps) {
   return (
     <nav className="bottom-nav" aria-label="Main navigation">
+      <Button
+        variant="ghost"
+        className={`nav-item${activeTab === "meet" ? " is-active" : ""}`}
+        aria-pressed={activeTab === "meet"}
+        onClick={() => {
+          onChange("meet");
+        }}
+      >
+        <Heart aria-hidden="true" />
+        <span className="nav-label">Meet</span>
+      </Button>
       <Button
         variant="ghost"
         className={`nav-item${activeTab === "discover" ? " is-active" : ""}`}
@@ -415,25 +483,27 @@ function BottomNavigation({ activeTab, onChange }: BottomNavigationProps) {
   );
 }
 
-type DiscoverScreenProps = {
+type MeetScreenProps = {
   profile: Profile;
   suggestions: Array<Profile>;
   detailsOpen: boolean;
-  onDecision: (liked: boolean) => void;
+  onDecision: (liked: boolean, special?: boolean) => void;
+  onUndo: () => void;
   onToggleDetails: () => void;
   onFilters: () => void;
-  onLikes: () => void;
+  onMessage: (conversationId: string) => void;
 };
 
-function DiscoverScreen({
+function MeetScreen({
   profile,
   suggestions,
   detailsOpen,
   onDecision,
+  onUndo,
   onToggleDetails,
   onFilters,
-  onLikes,
-}: DiscoverScreenProps) {
+  onMessage,
+}: MeetScreenProps) {
   return (
     <div className="discovery-layout">
       <aside className="discovery-aside discovery-aside-left">
@@ -451,20 +521,12 @@ function DiscoverScreen({
         </Button>
       </aside>
 
-      <section className="discover-center" aria-labelledby="discover-title">
-        <div className="screen-heading discovery-heading">
-          <div>
-            <p className="eyebrow">DISCOVER</p>
-            <h1 id="discover-title">People near you</h1>
-          </div>
-          <div className="location-pill">
-            <MapPin aria-hidden="true" />
-            <span>Nearby</span>
-          </div>
-        </div>
-
+      <section className="discover-center" aria-label="Meet people">
         <article className="profile-card" aria-label={`${profile.name}, age ${profile.age}`}>
           <img className="profile-photo" src={profile.photo} alt={`${profile.name} outdoors in the city`} />
+          <div className="profile-progress" aria-label="Profile photo 1 of 1">
+            <span />
+          </div>
           <div className="profile-topline">
             <span className="online-pill">
               <span className="online-dot" /> Active recently
@@ -479,13 +541,25 @@ function DiscoverScreen({
               variant="outline"
               size="icon"
               className="photo-action"
-              title="Pass on this profile"
-              aria-label="Pass on this profile"
+              title={`Say hello to ${profile.name}`}
+              aria-label={`Say hello to ${profile.name}`}
               onClick={() => {
-                onDecision(false);
+                onMessage(profile.id);
               }}
             >
-              <X />
+              <Send />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="photo-action"
+              title="Send a special like"
+              aria-label="Send a special like"
+              onClick={() => {
+                onDecision(true, true);
+              }}
+            >
+              <Star />
             </Button>
             <Button
               variant="brand"
@@ -503,13 +577,23 @@ function DiscoverScreen({
               variant="outline"
               size="icon"
               className="photo-action"
-              title="Send a special like"
-              aria-label="Send a special like"
+              title="Pass on this profile"
+              aria-label="Pass on this profile"
               onClick={() => {
-                onDecision(true);
+                onDecision(false);
               }}
             >
-              <Star />
+              <X />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="photo-action"
+              title="Undo last choice"
+              aria-label="Undo last choice"
+              onClick={onUndo}
+            >
+              <RotateCcw />
             </Button>
           </div>
 
@@ -541,12 +625,6 @@ function DiscoverScreen({
             </Button>
           </div>
         </article>
-        <div className="decision-caption">
-          <span>Choose what feels right</span>
-          <Button variant="ghost" className="text-action" onClick={onLikes}>
-            See who likes you
-          </Button>
-        </div>
       </section>
 
       <aside className="discovery-aside discovery-aside-right">
@@ -577,6 +655,52 @@ function DiscoverScreen({
   );
 }
 
+type ExploreScreenProps = {
+  profiles: Array<Profile>;
+  onSelect: (profileId: string) => void;
+};
+
+function ExploreScreen({ profiles: discoverProfiles, onSelect }: ExploreScreenProps) {
+  return (
+    <section className="content-page explore-page" aria-labelledby="explore-title">
+      <div className="screen-heading">
+        <div>
+          <p className="eyebrow">DISCOVER</p>
+          <h1 id="explore-title">Find your kind of people</h1>
+          <p className="screen-subtitle">A good match can start anywhere.</p>
+        </div>
+        <div className="location-pill">
+          <MapPin aria-hidden="true" />
+          <span>Nearby</span>
+        </div>
+      </div>
+      <div className="explore-grid">
+        {discoverProfiles.map((profile) => (
+          <Button
+            key={profile.id}
+            variant="ghost"
+            className="explore-profile"
+            aria-label={`Meet ${profile.name}, age ${profile.age}`}
+            onClick={() => {
+              onSelect(profile.id);
+            }}
+          >
+            <img src={profile.photo} alt="" />
+            <span className="explore-profile-copy">
+              <span className="explore-profile-name">
+                {profile.name}, {profile.age}
+                <BadgeCheck aria-hidden="true" />
+              </span>
+              <span className="explore-profile-location">
+                <MapPin aria-hidden="true" /> {profile.location}
+              </span>
+            </span>
+          </Button>
+        ))}
+      </div>
+    </section>
+  );
+}
 type FiltersPanelProps = {
   maximumAge: number;
   distance: number;
