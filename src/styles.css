@@ -90,6 +90,10 @@
   --photo-action-surface: oklch(1 0 0);
   --light-background: oklch(0.9837 0.0041 301.43);
   --dark-background: oklch(0.1687 0.0230 296.38);
+  --dark-text-primary: oklch(0.97 0.004 286);
+  --dark-text-secondary: oklch(0.87 0.008 286);
+  --dark-text-muted: oklch(0.76 0.01 286);
+  --dark-text-subtle: oklch(0.66 0.012 286);
   --font-body: "DM Sans", "Avenir Next", ui-sans-serif, system-ui, sans-serif;
   --gradient-brand: linear-gradient(135deg, var(--royal-purple) 0%, var(--electric-violet) 55%, var(--lavender) 100%);
   --brand-shadow: 0 10px 24px -12px color-mix(in oklab, var(--royal-purple) 58%, transparent);
@@ -148,44 +152,44 @@
 .dark {
   color-scheme: dark;
   --background: var(--dark-background);
-  --foreground: var(--soft-lavender);
+  --foreground: var(--dark-text-primary);
   --card: oklch(0.21 0.036 294);
-  --card-foreground: var(--soft-lavender);
+  --card-foreground: var(--dark-text-primary);
   --popover: oklch(0.21 0.036 294);
-  --popover-foreground: var(--soft-lavender);
+  --popover-foreground: var(--dark-text-primary);
   --primary: var(--electric-violet);
   --primary-foreground: oklch(1 0 0);
   --secondary: oklch(0.26 0.045 294);
-  --secondary-foreground: var(--soft-lavender);
+  --secondary-foreground: var(--dark-text-secondary);
   --muted: oklch(0.24 0.03 294);
-  --muted-foreground: oklch(0.74 0.04 294);
+  --muted-foreground: var(--dark-text-muted);
   --accent: oklch(0.26 0.045 294);
-  --accent-foreground: var(--soft-lavender);
+  --accent-foreground: var(--dark-text-primary);
   --destructive: oklch(0.62 0.19 25);
   --destructive-foreground: oklch(1 0 0);
   --border: oklch(0.34 0.035 294);
   --input: oklch(0.34 0.035 294);
   --ring: var(--lavender);
   --sidebar: oklch(0.21 0.036 294);
-  --sidebar-foreground: var(--soft-lavender);
+  --sidebar-foreground: var(--dark-text-primary);
   --sidebar-primary: var(--electric-violet);
   --sidebar-primary-foreground: oklch(1 0 0);
   --sidebar-accent: oklch(0.26 0.045 294);
-  --sidebar-accent-foreground: var(--soft-lavender);
+  --sidebar-accent-foreground: var(--dark-text-primary);
   --sidebar-border: oklch(0.34 0.035 294);
   --sidebar-ring: var(--lavender);
   --chat-surface: var(--dark-background);
   --chat-bar: var(--midnight-purple);
   --chat-border: color-mix(in oklab, var(--soft-lavender) 16%, transparent);
-  --chat-text: oklch(1 0 0);
-  --chat-muted: color-mix(in oklab, var(--soft-lavender) 82%, transparent);
+  --chat-text: var(--dark-text-primary);
+  --chat-muted: var(--dark-text-subtle);
   --chat-incoming: var(--midnight-purple);
   --chat-incoming-text: oklch(1 0 0);
   --chat-outgoing: var(--royal-purple);
   --chat-outgoing-text: oklch(1 0 0);
-  --chat-outgoing-meta: color-mix(in oklab, var(--soft-lavender) 78%, transparent);
+  --chat-outgoing-meta: color-mix(in oklab, var(--dark-text-muted) 88%, transparent);
   --chat-control: color-mix(in oklab, var(--dark-background) 62%, transparent);
-  --chat-control-text: var(--soft-lavender);
+  --chat-control-text: var(--dark-text-secondary);
   --chat-input: var(--dark-background);
 }
 
@@ -441,7 +445,7 @@
 }
 
 .dark .nav-item.is-active {
-  color: var(--soft-lavender);
+  color: var(--dark-text-primary);
 }
 
 .nav-item.is-active .nav-icon-wrap {
@@ -2552,6 +2556,18 @@
 
 .chat-composer .chat-composer-input::placeholder {
   color: var(--chat-muted);
+}
+
+.dark .eyebrow,
+.dark .inbox-highlight-label,
+.dark .range-field label strong {
+  color: var(--dark-text-secondary);
+}
+
+.dark .inbox-tab.is-active,
+.dark .segment-tab[aria-selected="true"],
+.dark .inbox-likes-action {
+  color: var(--dark-text-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {

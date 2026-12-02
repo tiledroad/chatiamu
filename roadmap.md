@@ -14,3 +14,4 @@
 
 - [x] Use light chat colors by default and reserve midnight colors for dark mode.
 - [x] Add a profile dark-mode switch and verify both themes on mobile and desktop.
+- [x] Use layered neutral-white text in dark mode while retaining purple accents.
