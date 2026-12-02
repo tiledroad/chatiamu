@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -11,6 +11,7 @@ import {
   MapPin,
   MessageCircle,
   RotateCcw,
+  Search,
   Send,
   SlidersHorizontal,
   UserRound,
@@ -347,8 +348,13 @@ function Index() {
           <InboxScreen
             activeConversation={activeConversation}
             activeConversationId={activeConversationId}
+            newLikes={incomingProfiles}
             sentMessages={sentMessages}
             messageDraft={messageDraft}
+            onOpenLikes={() => {
+              setLikesView("received");
+              setActiveTab("likes");
+            }}
             onOpen={setActiveConversationId}
             onBack={() => {
               setActiveConversationId(null);
@@ -919,8 +925,10 @@ function LikesScreen({ view, profiles: shownProfiles, onChangeView, onMessage }:
 type InboxScreenProps = {
   activeConversation: Conversation | null;
   activeConversationId: string | null;
+  newLikes: Array<Profile>;
   sentMessages: Array<SentMessage>;
   messageDraft: string;
+  onOpenLikes: () => void;
   onOpen: (conversationId: string) => void;
   onBack: () => void;
   onDraftChange: (value: string) => void;
@@ -930,51 +938,162 @@ type InboxScreenProps = {
 function InboxScreen({
   activeConversation,
   activeConversationId,
+  newLikes,
   sentMessages,
   messageDraft,
+  onOpenLikes,
   onOpen,
   onBack,
   onDraftChange,
   onSend,
 }: InboxScreenProps) {
+  const [searchQuery, setSearchQuery] = useState("");
+  const [inboxFilter, setInboxFilter] = useState<"all" | "unread">("all");
+  const searchInputRef = useRef<HTMLInputElement>(null);
   const messagesForConversation =
     activeConversation === null
       ? []
       : sentMessages.filter((message) => message.conversationId === activeConversation.id);
+  const filteredConversations = conversations.filter((conversation) => {
+    const matchesSearch = `${conversation.name} ${conversation.preview}`
+      .toLowerCase()
+      .includes(searchQuery.trim().toLowerCase());
+    const matchesFilter = inboxFilter === "all" || conversation.unread;
+    return matchesSearch && matchesFilter;
+  });
 
   return (
     <section className="content-page inbox-page" aria-labelledby="messages-title">
       <div className="inbox-layout">
         <div className={`conversation-column${activeConversation === null ? "" : " is-hidden-mobile"}`}>
-          <div className="screen-heading">
-            <div>
-              <p className="eyebrow">IN GOOD COMPANY</p>
-              <h1 id="messages-title">Messages</h1>
-              <p className="screen-subtitle">Keep a good conversation going.</p>
-            </div>
-          </div>
-          <div className="conversation-list">
-            {conversations.map((conversation) => (
+          <div className="inbox-overview">
+            <div className="screen-heading inbox-screen-heading">
+              <div>
+                <p className="eyebrow">IN GOOD COMPANY</p>
+                <h1 id="messages-title">Messages</h1>
+              </div>
               <Button
                 variant="ghost"
-                className={`conversation-row${activeConversationId === conversation.id ? " is-selected" : ""}`}
-                key={conversation.id}
-                aria-pressed={activeConversationId === conversation.id}
+                size="icon"
+                className="header-icon inbox-search-button"
+                title="Search conversations"
+                aria-label="Search conversations"
                 onClick={() => {
-                  onOpen(conversation.id);
+                  searchInputRef.current?.focus();
                 }}
               >
-                <img src={conversation.photo} alt="" />
-                <span className="conversation-copy">
-                  <span className="conversation-title">
-                    {conversation.name}
-                    {conversation.unread ? <span className="unread-dot" aria-label="Unread" /> : null}
-                  </span>
-                  <span className="conversation-preview">{conversation.preview}</span>
-                </span>
-                <span className="conversation-time">{conversation.time}</span>
+                <Search aria-hidden="true" />
               </Button>
-            ))}
+            </div>
+            <p className="screen-subtitle inbox-subtitle">Keep a good conversation going.</p>
+            <div className="inbox-tabs" role="tablist" aria-label="Conversation filter">
+              <Button
+                variant="ghost"
+                role="tab"
+                aria-selected={inboxFilter === "all"}
+                className={`inbox-tab${inboxFilter === "all" ? " is-active" : ""}`}
+                onClick={() => {
+                  setInboxFilter("all");
+                }}
+              >
+                All chats
+              </Button>
+              <Button
+                variant="ghost"
+                role="tab"
+                aria-selected={inboxFilter === "unread"}
+                className={`inbox-tab${inboxFilter === "unread" ? " is-active" : ""}`}
+                onClick={() => {
+                  setInboxFilter("unread");
+                }}
+              >
+                Unread
+                <span className="inbox-tab-count">
+                  {conversations.filter((conversation) => conversation.unread).length}
+                </span>
+              </Button>
+            </div>
+            <div className="inbox-search">
+              <Search aria-hidden="true" />
+              <Input
+                ref={searchInputRef}
+                className="inbox-search-input"
+                type="text"
+                value={searchQuery}
+                onChange={(event) => {
+                  setSearchQuery(event.currentTarget.value);
+                }}
+                placeholder="Search conversations"
+                aria-label="Search conversations"
+              />
+              {searchQuery.length > 0 ? (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="inbox-search-clear"
+                  aria-label="Clear search"
+                  onClick={() => {
+                    setSearchQuery("");
+                  }}
+                >
+                  <X aria-hidden="true" />
+                </Button>
+              ) : null}
+            </div>
+            {newLikes.length > 0 ? (
+              <Button variant="ghost" className="inbox-likes-callout" onClick={onOpenLikes}>
+                <span className="inbox-likes-avatars" aria-hidden="true">
+                  {newLikes.slice(0, 2).map((profile) => (
+                    <img key={profile.id} src={profile.photo} alt="" />
+                  ))}
+                </span>
+                <span className="inbox-likes-copy">
+                  <span className="inbox-highlight-label">A little attention</span>
+                  <span className="inbox-likes-title">
+                    {newLikes.length} {newLikes.length === 1 ? "person likes" : "people like"} you
+                  </span>
+                  <span className="inbox-likes-note">Take a look at your likes</span>
+                </span>
+                <span className="inbox-likes-action">
+                  View <ChevronRight aria-hidden="true" />
+                </span>
+              </Button>
+            ) : null}
+          </div>
+          <div className="inbox-list-heading">
+            <h2>Recent conversations</h2>
+            <span>{filteredConversations.length}</span>
+          </div>
+          <div className="conversation-list" aria-label="Recent conversations">
+            {filteredConversations.length > 0 ? (
+              filteredConversations.map((conversation) => (
+                <Button
+                  variant="ghost"
+                  className={`conversation-row${activeConversationId === conversation.id ? " is-selected" : ""}${conversation.unread ? " is-unread" : ""}`}
+                  key={conversation.id}
+                  aria-pressed={activeConversationId === conversation.id}
+                  onClick={() => {
+                    onOpen(conversation.id);
+                  }}
+                >
+                  <img src={conversation.photo} alt="" />
+                  <span className="conversation-copy">
+                    <span className="conversation-title">
+                      {conversation.name}
+                      {conversation.unread ? <span className="unread-dot" aria-label="Unread" /> : null}
+                    </span>
+                    <span className="conversation-preview">{conversation.preview}</span>
+                  </span>
+                  <span className="conversation-time">{conversation.time}</span>
+                </Button>
+              ))
+            ) : (
+              <div className="conversation-empty" role="status">
+                <Search aria-hidden="true" />
+                <p>No conversations found</p>
+                <span>Try another name or message.</span>
+              </div>
+            )}
           </div>
         </div>
 
