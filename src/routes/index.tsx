@@ -431,7 +431,9 @@ function BottomNavigation({ activeTab, onChange }: BottomNavigationProps) {
           onChange("meet");
         }}
       >
-        <Heart aria-hidden="true" />
+        <span className="nav-icon-wrap">
+          <Heart aria-hidden="true" fill={activeTab === "meet" ? "currentColor" : "none"} />
+        </span>
         <span className="nav-label">Meet</span>
       </Button>
       <Button
@@ -442,7 +444,9 @@ function BottomNavigation({ activeTab, onChange }: BottomNavigationProps) {
           onChange("discover");
         }}
       >
-        <Compass aria-hidden="true" />
+        <span className="nav-icon-wrap">
+          <Compass aria-hidden="true" />
+        </span>
         <span className="nav-label">Discover</span>
       </Button>
       <Button
@@ -453,7 +457,9 @@ function BottomNavigation({ activeTab, onChange }: BottomNavigationProps) {
           onChange("likes");
         }}
       >
-        <Heart aria-hidden="true" />
+        <span className="nav-icon-wrap">
+          <Heart aria-hidden="true" fill={activeTab === "likes" ? "currentColor" : "none"} />
+        </span>
         <span className="nav-count">2</span>
         <span className="nav-label">Likes</span>
       </Button>
@@ -465,7 +471,9 @@ function BottomNavigation({ activeTab, onChange }: BottomNavigationProps) {
           onChange("messages");
         }}
       >
-        <MessageCircle aria-hidden="true" />
+        <span className="nav-icon-wrap">
+          <MessageCircle aria-hidden="true" />
+        </span>
         <span className="nav-label">Messages</span>
       </Button>
       <Button
@@ -476,7 +484,9 @@ function BottomNavigation({ activeTab, onChange }: BottomNavigationProps) {
           onChange("me");
         }}
       >
-        <UserRound aria-hidden="true" />
+        <span className="nav-icon-wrap">
+          <UserRound aria-hidden="true" />
+        </span>
         <span className="nav-label">Me</span>
       </Button>
     </nav>
@@ -736,6 +746,7 @@ function FiltersPanel({
         <Button
           variant="ghost"
           size="icon"
+          className="header-icon"
           title="Close filters"
           aria-label="Close filters"
           onClick={onClose}
@@ -951,7 +962,7 @@ function InboxScreen({
               <Button
                 variant="ghost"
                 size="icon"
-                className="chat-back"
+                className="header-icon chat-back"
                 title="Back to messages"
                 aria-label="Back to messages"
                 onClick={onBack}

@@ -205,6 +205,10 @@
   background-image: var(--gradient-brand);
 }
 
+.chatiamu-shell button svg {
+  stroke-width: 2.45;
+}
+
 .chatiamu-shell {
   display: flex;
   min-height: 100dvh;
@@ -290,13 +294,33 @@
 }
 
 .header-icon {
-  width: 38px;
-  height: 38px;
-  color: var(--muted-foreground);
+  width: 42px;
+  height: 42px;
+  border: 1px solid color-mix(in oklab, var(--soft-lavender) 72%, var(--border));
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--soft-lavender) 24%, var(--card));
+  color: var(--royal-purple);
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.header-icon:hover {
+  transform: translateY(-1px);
+  background: color-mix(in oklab, var(--soft-lavender) 42%, var(--card));
+  color: var(--royal-purple);
+  box-shadow: var(--brand-shadow);
+}
+
+.header-icon svg {
+  width: 20px;
+  height: 20px;
 }
 
 .header-boost {
   color: var(--electric-violet);
+  background: color-mix(in oklab, var(--lavender) 18%, var(--card));
 }
 
 .main-view {
@@ -329,8 +353,8 @@
   z-index: 30;
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 4px;
-  padding: 7px 10px max(7px, env(safe-area-inset-bottom));
+  gap: 3px;
+  padding: 8px 8px max(8px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
   background: color-mix(in oklab, var(--card) 96%, transparent);
   backdrop-filter: blur(16px);
@@ -340,41 +364,70 @@
   position: relative;
   display: flex;
   width: 100%;
-  height: 54px;
+  height: 60px;
   flex-direction: column;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   padding: 4px;
   color: var(--muted-foreground);
 }
 
-.nav-item > svg {
-  width: 20px;
-  height: 20px;
+.nav-icon-wrap {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 1px solid color-mix(in oklab, var(--soft-lavender) 68%, var(--border));
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--soft-lavender) 22%, var(--card));
+  color: var(--royal-purple);
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+
+.nav-icon-wrap svg {
+  width: 19px;
+  height: 19px;
+  stroke-width: 2.65;
 }
 
 .nav-item.is-active {
-  color: var(--electric-violet);
+  color: var(--royal-purple);
   background: transparent;
 }
 
 .nav-item.is-active:hover {
-  background: color-mix(in oklab, var(--electric-violet) 9%, var(--card));
+  background: color-mix(in oklab, var(--soft-lavender) 18%, var(--card));
+}
+
+.nav-item.is-active .nav-icon-wrap {
+  border-color: transparent;
+  background: var(--gradient-brand);
+  color: oklch(1 0 0);
+  box-shadow: var(--brand-shadow);
+  transform: translateY(-1px);
 }
 
 .nav-label {
-  font-size: 11px;
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.1;
 }
 
 .nav-count {
   position: absolute;
-  top: 3px;
-  left: calc(50% + 6px);
+  z-index: 1;
+  top: 4px;
+  left: calc(50% + 8px);
   display: grid;
-  min-width: 16px;
-  height: 16px;
+  min-width: 17px;
+  height: 17px;
   place-items: center;
+  border: 2px solid var(--card);
   border-radius: 999px;
   background: var(--electric-violet);
   color: oklch(1 0 0);
@@ -560,23 +613,29 @@
 }
 
 .photo-action {
-  width: 42px;
-  height: 42px;
-  border-color: color-mix(in oklab, oklch(1 0 0) 54%, transparent);
+  width: 46px;
+  height: 46px;
+  border: 2px solid color-mix(in oklab, oklch(1 0 0) 68%, transparent);
   border-radius: 50%;
   background: color-mix(in oklab, oklch(1 0 0) 92%, transparent);
   color: var(--royal-purple);
-  box-shadow: 0 5px 16px color-mix(in oklab, var(--midnight-purple) 18%, transparent);
+  box-shadow: 0 6px 18px color-mix(in oklab, var(--midnight-purple) 24%, transparent);
+  transition:
+    transform 160ms ease,
+    background-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .photo-action:hover {
+  transform: scale(1.05);
   background: oklch(1 0 0);
   color: var(--electric-violet);
+  box-shadow: 0 8px 20px color-mix(in oklab, var(--midnight-purple) 30%, transparent);
 }
 
 .photo-action-primary {
-  width: 44px;
-  height: 44px;
+  width: 50px;
+  height: 50px;
   border: 0;
   background-color: var(--royal-purple);
   background-image: var(--gradient-brand);
@@ -590,8 +649,9 @@
 }
 
 .photo-action svg {
-  width: 20px;
-  height: 20px;
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.7;
 }
 
 .profile-details {
@@ -1042,10 +1102,11 @@
 }
 
 .member-message {
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   flex: 0 0 auto;
   border-radius: 50%;
+  box-shadow: var(--brand-shadow);
 }
 
 .empty-state,
@@ -1250,9 +1311,10 @@
 }
 
 .chat-composer > button {
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   flex: 0 0 auto;
+  box-shadow: var(--brand-shadow);
 }
 
 .empty-chat {
@@ -1610,7 +1672,7 @@
     right: auto;
     bottom: 18px;
     left: 50%;
-    width: min(640px, calc(100% - 32px));
+    width: min(700px, calc(100% - 32px));
     padding: 7px 14px;
     transform: translateX(-50%);
     border: 1px solid var(--border);
@@ -1621,16 +1683,22 @@
   .nav-item {
     height: 50px;
     flex-direction: row;
-    gap: 7px;
+    gap: 8px;
+    border-radius: 999px;
+  }
+
+  .nav-icon-wrap {
+    width: 32px;
+    height: 32px;
   }
 
   .nav-label {
-    font-size: 12px;
+    font-size: 11px;
   }
 
   .nav-count {
-    top: 3px;
-    left: calc(50% - 13px);
+    top: 5px;
+    left: calc(50% - 34px);
   }
 }
 
