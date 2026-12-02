@@ -87,14 +87,18 @@
   --electric-violet: oklch(0.5246 0.2164 293.24);
   --lavender: oklch(0.6151 0.1904 295.78);
   --soft-lavender: oklch(0.8729 0.0731 299.84);
+  --photo-action-surface: oklch(1 0 0);
   --light-background: oklch(0.9837 0.0041 301.43);
   --dark-background: oklch(0.1687 0.0230 296.38);
   --font-body: "DM Sans", "Avenir Next", ui-sans-serif, system-ui, sans-serif;
   --gradient-brand: linear-gradient(135deg, var(--royal-purple) 0%, var(--electric-violet) 55%, var(--lavender) 100%);
   --brand-shadow: 0 10px 24px -12px color-mix(in oklab, var(--royal-purple) 58%, transparent);
+  --surface-shadow: 0 8px 26px -18px color-mix(in oklab, var(--midnight-purple) 28%, transparent);
+  --surface-shadow-hover: 0 12px 30px -16px color-mix(in oklab, var(--midnight-purple) 34%, transparent);
+  --navigation-shadow: 0 -8px 24px -18px color-mix(in oklab, var(--midnight-purple) 34%, transparent);
   --photo-glass: color-mix(in oklab, var(--midnight-purple) 58%, transparent);
   --photo-scrim: linear-gradient(180deg, color-mix(in oklab, var(--midnight-purple) 14%, transparent) 0%, transparent 30%, color-mix(in oklab, var(--midnight-purple) 82%, transparent) 100%);
-  --background: var(--light-background);
+  --background: oklch(1 0 0);
   --foreground: var(--midnight-purple);
   --card: oklch(1 0 0);
   --card-foreground: var(--midnight-purple);
@@ -157,36 +161,6 @@
   --sidebar-accent-foreground: var(--soft-lavender);
   --sidebar-border: oklch(0.34 0.035 294);
   --sidebar-ring: var(--lavender);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root:not(.light) {
-    color-scheme: dark;
-    --background: var(--dark-background);
-    --foreground: var(--soft-lavender);
-    --card: oklch(0.21 0.036 294);
-    --card-foreground: var(--soft-lavender);
-    --popover: oklch(0.21 0.036 294);
-    --popover-foreground: var(--soft-lavender);
-    --primary: var(--electric-violet);
-    --primary-foreground: oklch(1 0 0);
-    --secondary: oklch(0.26 0.045 294);
-    --secondary-foreground: var(--soft-lavender);
-    --muted: oklch(0.24 0.03 294);
-    --muted-foreground: oklch(0.74 0.04 294);
-    --accent: oklch(0.26 0.045 294);
-    --accent-foreground: var(--soft-lavender);
-    --border: oklch(0.34 0.035 294);
-    --input: oklch(0.34 0.035 294);
-    --sidebar: oklch(0.21 0.036 294);
-    --sidebar-foreground: var(--soft-lavender);
-    --sidebar-primary: var(--electric-violet);
-    --sidebar-primary-foreground: oklch(1 0 0);
-    --sidebar-accent: oklch(0.26 0.045 294);
-    --sidebar-accent-foreground: var(--soft-lavender);
-    --sidebar-border: oklch(0.34 0.035 294);
-    --sidebar-ring: var(--lavender);
-  }
 }
 
 @layer base {
@@ -299,7 +273,7 @@
   border: 1px solid color-mix(in oklab, var(--soft-lavender) 72%, var(--border));
   border-radius: 50%;
   background: color-mix(in oklab, var(--soft-lavender) 24%, var(--card));
-  color: var(--royal-purple);
+  color: var(--primary);
   transition:
     transform 160ms ease,
     background-color 160ms ease,
@@ -309,7 +283,7 @@
 .header-icon:hover {
   transform: translateY(-1px);
   background: color-mix(in oklab, var(--soft-lavender) 42%, var(--card));
-  color: var(--royal-purple);
+  color: var(--primary);
   box-shadow: var(--brand-shadow);
 }
 
@@ -321,6 +295,14 @@
 .header-boost {
   color: var(--electric-violet);
   background: color-mix(in oklab, var(--lavender) 18%, var(--card));
+}
+
+.dark .header-icon {
+  color: var(--soft-lavender);
+}
+
+.dark .header-boost {
+  color: var(--lavender);
 }
 
 .main-view {
@@ -356,7 +338,8 @@
   gap: 3px;
   padding: 8px 8px max(8px, env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
-  background: color-mix(in oklab, var(--card) 96%, transparent);
+  background: color-mix(in oklab, var(--card) 98%, transparent);
+  box-shadow: var(--navigation-shadow);
   backdrop-filter: blur(16px);
 }
 
@@ -369,7 +352,11 @@
   justify-content: center;
   gap: 2px;
   padding: 4px;
+  border-radius: 8px;
   color: var(--muted-foreground);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
 .nav-icon-wrap {
@@ -381,7 +368,7 @@
   border: 1px solid color-mix(in oklab, var(--soft-lavender) 68%, var(--border));
   border-radius: 50%;
   background: color-mix(in oklab, var(--soft-lavender) 22%, var(--card));
-  color: var(--royal-purple);
+  color: var(--primary);
   transition:
     transform 160ms ease,
     background-color 160ms ease,
@@ -414,13 +401,21 @@
   line-height: 1;
 }
 
+.dark .nav-icon-wrap {
+  color: var(--soft-lavender);
+}
+
 .nav-item.is-active {
-  color: var(--royal-purple);
-  background: transparent;
+  color: var(--primary);
+  background: color-mix(in oklab, var(--soft-lavender) 22%, var(--card));
 }
 
 .nav-item.is-active:hover {
-  background: color-mix(in oklab, var(--soft-lavender) 18%, var(--card));
+  background: color-mix(in oklab, var(--soft-lavender) 30%, var(--card));
+}
+
+.dark .nav-item.is-active {
+  color: var(--soft-lavender);
 }
 
 .nav-item.is-active .nav-icon-wrap {
@@ -438,7 +433,7 @@
 }
 
 .nav-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
   line-height: 1.1;
 }
@@ -456,7 +451,7 @@
   border-radius: 999px;
   background: var(--electric-violet);
   color: oklch(1 0 0);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1;
 }
 
@@ -608,7 +603,7 @@
   border-radius: 999px;
   background: var(--photo-glass);
   color: oklch(1 0 0);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   backdrop-filter: blur(10px);
 }
@@ -642,8 +637,8 @@
   height: 48px;
   border: 1px solid color-mix(in oklab, var(--royal-purple) 14%, transparent);
   border-radius: 50%;
-  background: var(--card);
-  color: var(--royal-purple);
+  background: var(--photo-action-surface);
+  color: var(--primary);
   box-shadow: 0 5px 14px color-mix(in oklab, var(--midnight-purple) 22%, transparent);
   transition:
     transform 160ms ease,
@@ -653,14 +648,15 @@
 
 .photo-action:hover {
   transform: translateY(-2px);
-  background: var(--card);
+  background: var(--photo-action-surface);
   color: var(--electric-violet);
   box-shadow: 0 8px 18px color-mix(in oklab, var(--midnight-purple) 28%, transparent);
 }
 
 .photo-action-view.is-selected {
-  background: color-mix(in oklab, var(--soft-lavender) 36%, var(--card));
-  color: var(--royal-purple);
+  border-color: var(--lavender);
+  background: var(--photo-action-surface);
+  color: var(--primary);
 }
 
 .photo-action-pass {
@@ -668,7 +664,7 @@
 }
 
 .photo-action-undo {
-  color: var(--muted-foreground);
+  color: var(--primary);
 }
 
 .photo-action-primary {
@@ -749,7 +745,7 @@
   border-radius: 999px;
   background: var(--photo-glass);
   color: oklch(1 0 0);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.25;
   backdrop-filter: blur(8px);
 }
@@ -821,7 +817,7 @@
   place-items: center;
   border-radius: 50%;
   background: var(--secondary);
-  color: var(--royal-purple);
+  color: var(--secondary-foreground);
   font-size: 11px;
   font-weight: 700;
 }
@@ -856,7 +852,7 @@
 
 .nearby-distance {
   margin-top: 3px;
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .filter-panel {
@@ -866,7 +862,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--card);
-  box-shadow: var(--brand-shadow);
+  box-shadow: var(--surface-shadow);
 }
 
 .filter-heading {
@@ -897,7 +893,7 @@
 }
 
 .range-field label strong {
-  color: var(--royal-purple);
+  color: var(--primary);
 }
 
 .range-control {
@@ -970,11 +966,18 @@
   color: var(--foreground);
   text-align: left;
   white-space: normal;
+  box-shadow: var(--surface-shadow);
+  transition:
+    transform 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease;
 }
 
 .explore-profile:hover {
+  transform: translateY(-2px);
   border-color: var(--lavender);
   background: var(--card);
+  box-shadow: var(--surface-shadow-hover);
 }
 
 .explore-profile > img {
@@ -1013,7 +1016,7 @@
   align-items: flex-start;
   gap: 4px;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.35;
 }
 
@@ -1053,7 +1056,7 @@
 
 .segment-tab[aria-selected="true"] {
   background: var(--card);
-  color: var(--royal-purple);
+  color: var(--primary);
   box-shadow: 0 1px 4px color-mix(in oklab, var(--midnight-purple) 10%, transparent);
 }
 
@@ -1070,6 +1073,7 @@
   overflow: hidden;
   border-radius: 8px;
   background: var(--secondary);
+  box-shadow: var(--surface-shadow);
 }
 
 .member-tile > img {
@@ -1223,7 +1227,7 @@
   align-self: flex-start;
   padding-top: 2px;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .unread-dot {
@@ -1242,6 +1246,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--card);
+  box-shadow: var(--surface-shadow);
 }
 
 .chat-header {
@@ -1284,7 +1289,7 @@
   align-self: center;
   margin: 0 0 5px;
   color: var(--muted-foreground);
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
 }
 
@@ -1359,7 +1364,7 @@
   border: 1px solid var(--border);
   border-radius: 50%;
   background: var(--secondary);
-  color: var(--royal-purple);
+  color: var(--primary);
   font-size: 22px;
   font-weight: 700;
 }
@@ -1394,9 +1399,9 @@
   padding: 4px 8px;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: var(--card);
-  color: var(--royal-purple);
-  font-size: 10px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 11px;
   font-weight: 700;
   cursor: pointer;
   transition:
@@ -1405,8 +1410,8 @@
 }
 
 .profile-photo-label:hover {
-  border-color: var(--lavender);
-  background: var(--secondary);
+  border-color: var(--primary);
+  background: var(--accent);
 }
 
 .profile-photo-file:focus-visible + .profile-photo-label {
@@ -1457,6 +1462,7 @@
 
 .premium-promo {
   padding: 18px;
+  border: 1px solid color-mix(in oklab, var(--lavender) 24%, transparent);
   border-radius: 8px;
   background: var(--midnight-purple);
   color: var(--soft-lavender);
@@ -1507,9 +1513,14 @@
   justify-content: flex-start;
   gap: 10px;
   padding-inline: 4px;
-  border-radius: 0;
+  border-radius: 8px;
   color: var(--foreground);
   text-align: left;
+}
+
+.profile-link-row:hover {
+  background: color-mix(in oklab, var(--soft-lavender) 20%, var(--card));
+  color: var(--foreground);
 }
 
 .profile-link-row > svg:first-child {
@@ -1535,9 +1546,11 @@
   min-height: min(690px, 72dvh);
   align-content: start;
   padding: 18px;
+  border: 1px solid color-mix(in oklab, var(--lavender) 24%, transparent);
   border-radius: 8px;
   background: var(--midnight-purple);
   color: var(--soft-lavender);
+  box-shadow: var(--brand-shadow);
 }
 
 .premium-back {
@@ -1618,7 +1631,7 @@
 
 .premium-preview-note {
   color: color-mix(in oklab, var(--soft-lavender) 78%, transparent);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
 }
 
