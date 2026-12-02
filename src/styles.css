@@ -130,6 +130,19 @@
   --sidebar-accent-foreground: var(--royal-purple);
   --sidebar-border: oklch(0.91 0.018 294);
   --sidebar-ring: var(--lavender);
+  --chat-surface: var(--light-background);
+  --chat-bar: oklch(1 0 0);
+  --chat-border: var(--border);
+  --chat-text: var(--midnight-purple);
+  --chat-muted: var(--muted-foreground);
+  --chat-incoming: oklch(1 0 0);
+  --chat-incoming-text: var(--midnight-purple);
+  --chat-outgoing: var(--royal-purple);
+  --chat-outgoing-text: oklch(1 0 0);
+  --chat-outgoing-meta: color-mix(in oklab, oklch(1 0 0) 82%, transparent);
+  --chat-control: color-mix(in oklab, var(--soft-lavender) 24%, oklch(1 0 0));
+  --chat-control-text: var(--royal-purple);
+  --chat-input: var(--muted);
 }
 
 .dark {
@@ -161,6 +174,19 @@
   --sidebar-accent-foreground: var(--soft-lavender);
   --sidebar-border: oklch(0.34 0.035 294);
   --sidebar-ring: var(--lavender);
+  --chat-surface: var(--dark-background);
+  --chat-bar: var(--midnight-purple);
+  --chat-border: color-mix(in oklab, var(--soft-lavender) 16%, transparent);
+  --chat-text: oklch(1 0 0);
+  --chat-muted: color-mix(in oklab, var(--soft-lavender) 82%, transparent);
+  --chat-incoming: var(--midnight-purple);
+  --chat-incoming-text: oklch(1 0 0);
+  --chat-outgoing: var(--royal-purple);
+  --chat-outgoing-text: oklch(1 0 0);
+  --chat-outgoing-meta: color-mix(in oklab, var(--soft-lavender) 78%, transparent);
+  --chat-control: color-mix(in oklab, var(--dark-background) 62%, transparent);
+  --chat-control-text: var(--soft-lavender);
+  --chat-input: var(--dark-background);
 }
 
 @layer base {
@@ -2005,6 +2031,31 @@
   border-bottom: 1px solid var(--border);
 }
 
+.appearance-setting {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: 4px;
+}
+
+.appearance-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.appearance-title {
+  color: var(--foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.appearance-state {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
 .profile-link-row {
   width: 100%;
   min-height: 46px;
@@ -2412,6 +2463,95 @@
 
 .chatiamu-shell:has(.chat-panel) .chat-back {
   display: inline-flex;
+}
+
+/* Chat colors follow the theme: light by default, midnight only in dark mode. */
+.chatiamu-shell:has(.chat-panel) {
+  background: var(--chat-surface);
+}
+
+.chat-panel {
+  border-color: var(--chat-border);
+  background: var(--chat-surface);
+}
+
+.chat-header,
+.chat-composer {
+  border-color: var(--chat-border);
+  background: var(--chat-bar);
+}
+
+.chat-contact-copy h2 {
+  color: var(--chat-text);
+}
+
+.chat-contact-copy p,
+.chat-date,
+.message-meta {
+  color: var(--chat-muted);
+}
+
+.chat-transcript {
+  background: var(--chat-surface);
+}
+
+.chat-date {
+  border-color: var(--chat-border);
+  background: var(--chat-bar);
+}
+
+.message-bubble {
+  border-color: var(--chat-border);
+}
+
+.message-incoming {
+  background: var(--chat-incoming);
+  color: var(--chat-incoming-text);
+}
+
+.message-outgoing {
+  border-color: transparent;
+  background: var(--chat-outgoing);
+  color: var(--chat-outgoing-text);
+}
+
+.message-outgoing .message-meta,
+.message-outgoing .message-meta svg {
+  color: var(--chat-outgoing-meta);
+}
+
+.message-incoming .message-meta svg {
+  color: var(--chat-muted);
+}
+
+.chat-header-action,
+.chatiamu-shell .chat-back {
+  border-color: var(--chat-border);
+  background: var(--chat-control);
+  color: var(--chat-control-text);
+}
+
+.chat-header-action:hover,
+.chat-tool-button:hover {
+  background: color-mix(in oklab, var(--lavender) 18%, var(--chat-bar));
+  color: var(--chat-control-text);
+}
+
+.chat-tool-button {
+  color: var(--chat-control-text);
+}
+
+.chat-input-wrap {
+  border-color: var(--chat-border);
+  background: var(--chat-input);
+}
+
+.chat-composer .chat-composer-input {
+  color: var(--chat-text);
+}
+
+.chat-composer .chat-composer-input::placeholder {
+  color: var(--chat-muted);
 }
 
 @media (prefers-reduced-motion: reduce) {

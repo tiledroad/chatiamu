@@ -184,6 +184,7 @@ function Index() {
   const [profileBio, setProfileBio] = useState("");
   const [profilePhoto, setProfilePhoto] = useState("");
   const [premiumOpen, setPremiumOpen] = useState(false);
+  const [darkMode, setDarkMode] = useState(false);
   const [notice, setNotice] = useState("");
 
   useEffect(() => {
@@ -319,7 +320,7 @@ function Index() {
   }
 
   return (
-    <div className="chatiamu-shell">
+    <div className={`chatiamu-shell${darkMode ? " dark" : ""}`}>
       <SiteHeader
         onFilters={openFilters}
         onBoost={openPremium}
@@ -406,6 +407,8 @@ function Index() {
               profileName={profileName}
               profileBio={profileBio}
               profilePhoto={profilePhoto}
+              darkMode={darkMode}
+              onDarkModeChange={setDarkMode}
               onNameChange={setProfileName}
               onBioChange={setProfileBio}
               onProfilePhotoChange={changeProfilePhoto}
@@ -1308,6 +1311,8 @@ type ProfileScreenProps = {
   profileName: string;
   profileBio: string;
   profilePhoto: string;
+  darkMode: boolean;
+  onDarkModeChange: (enabled: boolean) => void;
   onNameChange: (value: string) => void;
   onBioChange: (value: string) => void;
   onProfilePhotoChange: (event: SyntheticEvent<HTMLInputElement>) => void;
@@ -1322,6 +1327,8 @@ function ProfileScreen({
   profileName,
   profileBio,
   profilePhoto,
+  darkMode,
+  onDarkModeChange,
   onNameChange,
   onBioChange,
   onProfilePhotoChange,
@@ -1424,6 +1431,17 @@ function ProfileScreen({
 
           <section className="profile-links" aria-labelledby="profile-links-title">
             <p className="eyebrow" id="profile-links-title">YOUR CHATIAMU</p>
+            <div className="appearance-setting">
+              <div className="appearance-copy">
+                <span className="appearance-title">Dark mode</span>
+                <span className="appearance-state">{darkMode ? "On" : "Off"}</span>
+              </div>
+              <Switch
+                checked={darkMode}
+                onCheckedChange={onDarkModeChange}
+                aria-label="Dark mode"
+              />
+            </div>
             <Button variant="ghost" className="profile-link-row" onClick={onLikes}>
               <Heart aria-hidden="true" />
               <span>People who like you</span>

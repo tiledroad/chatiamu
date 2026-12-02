@@ -9,3 +9,8 @@
 - [x] Replace the inbox search icon with a latest/earliest message filter.
 - [x] Add chat pinning and unpinning, with pinned chats kept at the top.
 - [x] Verify the inbox controls on mobile and desktop, and run project checks.
+
+## Appearance controls
+
+- [x] Use light chat colors by default and reserve midnight colors for dark mode.
+- [x] Add a profile dark-mode switch and verify both themes on mobile and desktop.
