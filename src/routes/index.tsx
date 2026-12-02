@@ -195,6 +195,37 @@ function Index() {
     };
   }, [profilePhoto]);
 
+  useEffect(() => {
+    const visualViewport = window.visualViewport;
+    const syncChatViewport = () => {
+      document.documentElement.style.setProperty(
+        "--chat-viewport-height",
+        `${visualViewport?.height ?? window.innerHeight}px`,
+      );
+      document.documentElement.style.setProperty(
+        "--chat-viewport-offset",
+        `${visualViewport?.offsetTop ?? 0}px`,
+      );
+    };
+
+    if (activeConversationId !== null) {
+      syncChatViewport();
+      visualViewport?.addEventListener("resize", syncChatViewport);
+      visualViewport?.addEventListener("scroll", syncChatViewport);
+      window.addEventListener("resize", syncChatViewport);
+    }
+
+    return () => {
+      if (activeConversationId !== null) {
+        visualViewport?.removeEventListener("resize", syncChatViewport);
+        visualViewport?.removeEventListener("scroll", syncChatViewport);
+        window.removeEventListener("resize", syncChatViewport);
+      }
+      document.documentElement.style.removeProperty("--chat-viewport-height");
+      document.documentElement.style.removeProperty("--chat-viewport-offset");
+    };
+  }, [activeConversationId]);
+
   const activeProfile = profiles[profileIndex] ?? firstProfile;
   const incomingProfiles = profiles.filter((profile) => profile.id !== firstProfile.id);
   const visibleLikes =
