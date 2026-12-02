@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
@@ -8,8 +8,10 @@ import {
   Compass,
   Crown,
   Heart,
+  ListFilter,
   MapPin,
   MessageCircle,
+  Pin,
   RotateCcw,
   Search,
   Send,
@@ -22,12 +24,21 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import ashaPortrait from "@/assets/likes-profile-2.jpg";
 import mayaPortrait from "@/assets/likes-profile-1.jpg";
 import renPortrait from "@/assets/featured-profile.jpg";
 
 type TabKey = "meet" | "discover" | "likes" | "messages" | "me";
 type LikesView = "received" | "sent" | "visitors";
+type ConversationSortOrder = "newest" | "oldest";
 
 type Profile = {
   id: string;
@@ -159,6 +170,8 @@ function Index() {
   const [likedIds, setLikedIds] = useState<Array<string>>([]);
   const [lastDecision, setLastDecision] = useState<DecisionHistory | null>(null);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [pinnedConversationIds, setPinnedConversationIds] = useState<Array<string>>([]);
+  const [conversationSortOrder, setConversationSortOrder] = useState<ConversationSortOrder>("newest");
   const [messageDraft, setMessageDraft] = useState("");
   const [sentMessages, setSentMessages] = useState<Array<SentMessage>>([]);
   const [profileName, setProfileName] = useState("");
@@ -234,6 +247,14 @@ function Index() {
     setActiveConversationId(conversationId);
     setActiveTab("messages");
     setNotice("");
+  }
+
+  function togglePinnedConversation(conversationId: string): void {
+    setPinnedConversationIds((current) =>
+      current.includes(conversationId)
+        ? current.filter((pinnedId) => pinnedId !== conversationId)
+        : [...current, conversationId],
+    );
   }
 
   function openPremium(): void {
@@ -349,6 +370,8 @@ function Index() {
             activeConversation={activeConversation}
             activeConversationId={activeConversationId}
             newLikes={incomingProfiles}
+            pinnedConversationIds={pinnedConversationIds}
+            sortOrder={conversationSortOrder}
             sentMessages={sentMessages}
             messageDraft={messageDraft}
             onOpenLikes={() => {
@@ -356,6 +379,8 @@ function Index() {
               setActiveTab("likes");
             }}
             onOpen={setActiveConversationId}
+            onTogglePin={togglePinnedConversation}
+            onSortOrderChange={setConversationSortOrder}
             onBack={() => {
               setActiveConversationId(null);
             }}
@@ -926,10 +951,14 @@ type InboxScreenProps = {
   activeConversation: Conversation | null;
   activeConversationId: string | null;
   newLikes: Array<Profile>;
+  pinnedConversationIds: Array<string>;
+  sortOrder: ConversationSortOrder;
   sentMessages: Array<SentMessage>;
   messageDraft: string;
   onOpenLikes: () => void;
   onOpen: (conversationId: string) => void;
+  onTogglePin: (conversationId: string) => void;
+  onSortOrderChange: (sortOrder: ConversationSortOrder) => void;
   onBack: () => void;
   onDraftChange: (value: string) => void;
   onSend: (event: SyntheticEvent<HTMLFormElement>) => void;
@@ -939,28 +968,46 @@ function InboxScreen({
   activeConversation,
   activeConversationId,
   newLikes,
+  pinnedConversationIds,
+  sortOrder,
   sentMessages,
   messageDraft,
   onOpenLikes,
   onOpen,
+  onTogglePin,
+  onSortOrderChange,
   onBack,
   onDraftChange,
   onSend,
 }: InboxScreenProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [inboxFilter, setInboxFilter] = useState<"all" | "unread">("all");
-  const searchInputRef = useRef<HTMLInputElement>(null);
   const messagesForConversation =
     activeConversation === null
       ? []
       : sentMessages.filter((message) => message.conversationId === activeConversation.id);
-  const filteredConversations = conversations.filter((conversation) => {
-    const matchesSearch = `${conversation.name} ${conversation.preview}`
-      .toLowerCase()
-      .includes(searchQuery.trim().toLowerCase());
-    const matchesFilter = inboxFilter === "all" || conversation.unread;
-    return matchesSearch && matchesFilter;
-  });
+  const filteredConversations = conversations
+    .flatMap((conversation, originalPosition) => {
+      const matchesSearch = `${conversation.name} ${conversation.preview}`
+        .toLowerCase()
+        .includes(searchQuery.trim().toLowerCase());
+      const matchesFilter = inboxFilter === "all" || conversation.unread;
+      if (matchesSearch && matchesFilter) {
+        return [{ conversation, originalPosition }];
+      }
+      return [];
+    })
+    .toSorted((first, second) => {
+      const firstPinned = pinnedConversationIds.includes(first.conversation.id);
+      const secondPinned = pinnedConversationIds.includes(second.conversation.id);
+      if (firstPinned !== secondPinned) {
+        return firstPinned ? -1 : 1;
+      }
+      return sortOrder === "newest"
+        ? first.originalPosition - second.originalPosition
+        : second.originalPosition - first.originalPosition;
+    })
+    .map(({ conversation }) => conversation);
 
   return (
     <section className="content-page inbox-page" aria-labelledby="messages-title">
@@ -972,18 +1019,33 @@ function InboxScreen({
                 <p className="eyebrow">IN GOOD COMPANY</p>
                 <h1 id="messages-title">Messages</h1>
               </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="header-icon inbox-search-button"
-                title="Search conversations"
-                aria-label="Search conversations"
-                onClick={() => {
-                  searchInputRef.current?.focus();
-                }}
-              >
-                <Search aria-hidden="true" />
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className={`header-icon inbox-filter-button${sortOrder === "oldest" ? " is-active" : ""}`}
+                    title="Filter chats by last message"
+                    aria-label="Filter chats by last message"
+                  >
+                    <ListFilter aria-hidden="true" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="inbox-sort-menu">
+                  <DropdownMenuLabel>Order by last message</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={sortOrder}
+                    onValueChange={(value) => {
+                      if (value === "newest" || value === "oldest") {
+                        onSortOrderChange(value);
+                      }
+                    }}
+                  >
+                    <DropdownMenuRadioItem value="newest">Newest messages first</DropdownMenuRadioItem>
+                    <DropdownMenuRadioItem value="oldest">Oldest messages first</DropdownMenuRadioItem>
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
             <p className="screen-subtitle inbox-subtitle">Keep a good conversation going.</p>
             <div className="inbox-tabs" role="tablist" aria-label="Conversation filter">
@@ -1016,7 +1078,6 @@ function InboxScreen({
             <div className="inbox-search">
               <Search aria-hidden="true" />
               <Input
-                ref={searchInputRef}
                 className="inbox-search-input"
                 type="text"
                 value={searchQuery}
@@ -1066,27 +1127,48 @@ function InboxScreen({
           </div>
           <div className="conversation-list" aria-label="Recent conversations">
             {filteredConversations.length > 0 ? (
-              filteredConversations.map((conversation) => (
-                <Button
-                  variant="ghost"
-                  className={`conversation-row${activeConversationId === conversation.id ? " is-selected" : ""}${conversation.unread ? " is-unread" : ""}`}
-                  key={conversation.id}
-                  aria-pressed={activeConversationId === conversation.id}
-                  onClick={() => {
-                    onOpen(conversation.id);
-                  }}
-                >
-                  <img src={conversation.photo} alt="" />
-                  <span className="conversation-copy">
-                    <span className="conversation-title">
-                      {conversation.name}
-                      {conversation.unread ? <span className="unread-dot" aria-label="Unread" /> : null}
-                    </span>
-                    <span className="conversation-preview">{conversation.preview}</span>
-                  </span>
-                  <span className="conversation-time">{conversation.time}</span>
-                </Button>
-              ))
+              filteredConversations.map((conversation) => {
+                const isPinned = pinnedConversationIds.includes(conversation.id);
+                return (
+                  <div
+                    className={`conversation-row${activeConversationId === conversation.id ? " is-selected" : ""}${conversation.unread ? " is-unread" : ""}${isPinned ? " is-pinned" : ""}`}
+                    key={conversation.id}
+                  >
+                    <Button
+                      variant="ghost"
+                      className="conversation-open"
+                      aria-pressed={activeConversationId === conversation.id}
+                      onClick={() => {
+                        onOpen(conversation.id);
+                      }}
+                    >
+                      <img src={conversation.photo} alt="" />
+                      <span className="conversation-copy">
+                        <span className="conversation-title">
+                          {conversation.name}
+                          {isPinned ? <Pin className="conversation-pin-indicator" aria-label="Pinned" /> : null}
+                          {conversation.unread ? <span className="unread-dot" aria-label="Unread" /> : null}
+                        </span>
+                        <span className="conversation-preview">{conversation.preview}</span>
+                      </span>
+                      <span className="conversation-time">{conversation.time}</span>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={`conversation-pin${isPinned ? " is-pinned" : ""}`}
+                      title={isPinned ? `Unpin ${conversation.name} chat` : `Pin ${conversation.name} chat`}
+                      aria-label={isPinned ? `Unpin ${conversation.name} chat` : `Pin ${conversation.name} chat`}
+                      aria-pressed={isPinned}
+                      onClick={() => {
+                        onTogglePin(conversation.id);
+                      }}
+                    >
+                      <Pin aria-hidden="true" fill={isPinned ? "currentColor" : "none"} />
+                    </Button>
+                  </div>
+                );
+              })
             ) : (
               <div className="conversation-empty" role="status">
                 <Search aria-hidden="true" />

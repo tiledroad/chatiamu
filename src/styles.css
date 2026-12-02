@@ -1192,8 +1192,22 @@
   margin: 4px 0 12px;
 }
 
-.inbox-search-button {
+.inbox-filter-button {
   flex: 0 0 auto;
+}
+
+.inbox-filter-button.is-active {
+  border-color: var(--lavender);
+  background: color-mix(in oklab, var(--soft-lavender) 42%, var(--card));
+  color: var(--primary);
+}
+
+.inbox-sort-menu {
+  min-width: 220px;
+}
+
+.inbox-sort-menu [role="menuitemradio"][data-state="checked"] {
+  color: var(--primary);
 }
 
 .inbox-tabs {
@@ -1449,21 +1463,38 @@
 .conversation-row {
   width: 100%;
   min-height: 78px;
-  justify-content: flex-start;
-  gap: 12px;
-  padding: 11px 4px;
+  gap: 4px;
+  padding: 0 2px;
   border-bottom: 1px solid var(--border);
   border-radius: 0;
   color: var(--foreground);
+}
+
+.conversation-open {
+  width: 100%;
+  min-width: 0;
+  min-height: 76px;
+  flex: 1;
+  justify-content: flex-start;
+  gap: 12px;
+  padding: 11px 6px 11px 4px;
+  border-radius: 8px;
+  color: var(--foreground);
   text-align: left;
+  white-space: normal;
 }
 
-.conversation-row:hover,
-.conversation-row.is-selected {
-  background: color-mix(in oklab, var(--soft-lavender) 16%, var(--card));
+.conversation-open:hover,
+.conversation-row.is-selected .conversation-open {
+  background: color-mix(in oklab, var(--soft-lavender) 20%, var(--card));
+  color: var(--foreground);
 }
 
-.conversation-row > img,
+.conversation-row.is-pinned .conversation-open {
+  background: color-mix(in oklab, var(--soft-lavender) 13%, var(--card));
+}
+
+.conversation-open > img,
 .chat-header > img {
   width: 52px;
   height: 52px;
@@ -1484,6 +1515,13 @@
   color: var(--foreground);
   font-size: 14px;
   font-weight: 700;
+}
+
+.conversation-pin-indicator {
+  width: 13px;
+  height: 13px;
+  flex: 0 0 auto;
+  color: var(--primary);
 }
 
 .conversation-preview {
@@ -1512,6 +1550,34 @@
   flex: 0 0 auto;
   border-radius: 50%;
   background: var(--electric-violet);
+}
+
+.conversation-pin {
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  color: var(--muted-foreground);
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    transform 160ms ease;
+}
+
+.conversation-pin:hover {
+  background: color-mix(in oklab, var(--soft-lavender) 28%, var(--card));
+  color: var(--primary);
+  transform: translateY(-1px);
+}
+
+.conversation-pin.is-pinned {
+  background: color-mix(in oklab, var(--soft-lavender) 38%, var(--card));
+  color: var(--primary);
+}
+
+.conversation-pin svg {
+  width: 17px;
+  height: 17px;
 }
 
 .chat-panel {
@@ -1997,7 +2063,7 @@
     margin-top: 6px;
   }
 
-  .conversation-row {
+  .conversation-open {
     padding-inline: 10px;
   }
 

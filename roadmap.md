@@ -3,3 +3,9 @@
 - [x] Review all main screens and key interactions on phone and desktop.
 - [x] Refine cross-screen visual hierarchy, color balance, and interaction clarity while preserving the CHATIAMU palette.
 - [x] Verify the main journeys, run checks, and close this roadmap.
+
+## Inbox controls
+
+- [x] Replace the inbox search icon with a latest/earliest message filter.
+- [x] Add chat pinning and unpinning, with pinned chats kept at the top.
+- [x] Verify the inbox controls on mobile and desktop, and run project checks.
