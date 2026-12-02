@@ -592,34 +592,30 @@
   background: oklch(1 0 0);
 }
 
-.online-pill,
-.verified-pill {
+.online-pill {
   display: inline-flex;
-  min-height: 28px;
+  min-height: 30px;
   align-items: center;
-  gap: 6px;
-  padding: 5px 9px;
-  border: 1px solid color-mix(in oklab, oklch(1 0 0) 20%, transparent);
+  gap: 8px;
+  padding: 6px 12px 6px 9px;
+  border: 1px solid color-mix(in oklab, oklch(1 0 0) 34%, transparent);
   border-radius: 999px;
-  background: var(--photo-glass);
+  background: color-mix(in oklab, var(--midnight-purple) 48%, transparent);
   color: oklch(1 0 0);
   font-size: 11px;
   font-weight: 600;
   backdrop-filter: blur(10px);
+  box-shadow: 0 5px 16px color-mix(in oklab, var(--midnight-purple) 22%, transparent);
 }
 
 .online-dot {
   width: 7px;
   height: 7px;
+  flex: 0 0 auto;
+  border: 1px solid color-mix(in oklab, oklch(1 0 0) 76%, transparent);
   border-radius: 50%;
   background: var(--soft-lavender);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--soft-lavender) 22%, transparent);
-}
-
-.verified-pill svg {
-  width: 14px;
-  height: 14px;
-  color: var(--soft-lavender);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--soft-lavender) 20%, transparent);
 }
 
 .profile-action-stack {
@@ -629,51 +625,69 @@
   right: 12px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 9px;
 }
 
 .photo-action {
   width: 48px;
   height: 48px;
-  border: 1px solid color-mix(in oklab, var(--royal-purple) 14%, transparent);
+  border: 1px solid color-mix(in oklab, var(--soft-lavender) 68%, oklch(1 0 0));
   border-radius: 50%;
   background: var(--photo-action-surface);
   color: var(--primary);
-  box-shadow: 0 5px 14px color-mix(in oklab, var(--midnight-purple) 22%, transparent);
+  box-shadow:
+    0 2px 5px color-mix(in oklab, var(--midnight-purple) 14%, transparent),
+    0 8px 18px color-mix(in oklab, var(--midnight-purple) 22%, transparent);
   transition:
-    transform 160ms ease,
+    transform 180ms ease,
     background-color 160ms ease,
+    border-color 160ms ease,
     box-shadow 160ms ease;
 }
 
 .photo-action:hover {
-  transform: translateY(-2px);
+  transform: translateY(-2px) scale(1.03);
+  border-color: var(--soft-lavender);
   background: var(--photo-action-surface);
   color: var(--electric-violet);
-  box-shadow: 0 8px 18px color-mix(in oklab, var(--midnight-purple) 28%, transparent);
+  box-shadow:
+    0 3px 7px color-mix(in oklab, var(--midnight-purple) 16%, transparent),
+    0 11px 22px color-mix(in oklab, var(--midnight-purple) 26%, transparent);
+}
+
+.photo-action:active {
+  transform: scale(0.96);
 }
 
 .photo-action-view.is-selected {
   border-color: var(--lavender);
-  background: var(--photo-action-surface);
+  background: color-mix(in oklab, var(--soft-lavender) 30%, var(--photo-action-surface));
   color: var(--primary);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--lavender) 22%, transparent), 0 8px 18px color-mix(in oklab, var(--midnight-purple) 20%, transparent);
+}
+
+.photo-action-message {
+  color: var(--electric-violet);
 }
 
 .photo-action-pass {
-  color: var(--destructive);
+  color: var(--muted-foreground);
 }
 
 .photo-action-undo {
-  color: var(--primary);
+  color: var(--muted-foreground);
 }
 
 .photo-action-primary {
   width: 52px;
   height: 52px;
-  border: 0;
+  border: 2px solid color-mix(in oklab, oklch(1 0 0) 82%, transparent);
   background-color: var(--royal-purple);
   background-image: var(--gradient-brand);
   color: oklch(1 0 0);
+  box-shadow:
+    0 3px 7px color-mix(in oklab, var(--midnight-purple) 18%, transparent),
+    0 10px 22px color-mix(in oklab, var(--royal-purple) 42%, transparent);
 }
 
 .photo-action-primary:hover {

@@ -579,9 +579,6 @@ function MeetScreen({
             <span className="online-pill">
               <span className="online-dot" /> Active recently
             </span>
-            <span className="verified-pill">
-              <BadgeCheck aria-hidden="true" /> Verified
-            </span>
           </div>
 
           <div className="profile-action-stack" aria-label="Profile actions">
