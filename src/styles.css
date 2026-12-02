@@ -2363,6 +2363,57 @@
   }
 }
 
+.chatiamu-shell:has(.chat-panel) {
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--dark-background);
+}
+
+.chatiamu-shell:has(.chat-panel) .app-header,
+.chatiamu-shell:has(.chat-panel) .bottom-nav,
+.chatiamu-shell:has(.chat-panel) .conversation-column {
+  display: none;
+}
+
+.chatiamu-shell:has(.chat-panel) .main-view {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0;
+}
+
+.chatiamu-shell:has(.chat-panel) .inbox-page {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  margin: 0;
+}
+
+.chatiamu-shell:has(.chat-panel) .inbox-layout {
+  height: 100%;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+
+.chatiamu-shell:has(.chat-panel) .chat-panel {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.chatiamu-shell:has(.chat-panel) .chat-back {
+  display: inline-flex;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
