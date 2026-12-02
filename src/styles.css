@@ -395,6 +395,25 @@
   stroke-width: 2.65;
 }
 
+.nav-icon-wrap.nav-profile-photo {
+  overflow: hidden;
+  border-color: var(--border);
+  background: transparent;
+  color: transparent;
+}
+
+.nav-icon-wrap.nav-profile-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nav-profile-initial {
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
+
 .nav-item.is-active {
   color: var(--royal-purple);
   background: transparent;
@@ -410,6 +429,12 @@
   color: oklch(1 0 0);
   box-shadow: var(--brand-shadow);
   transform: translateY(-1px);
+}
+
+.nav-item.is-active .nav-icon-wrap.nav-profile-photo {
+  border: 2px solid var(--card);
+  background: transparent;
+  box-shadow: 0 0 0 2px var(--electric-violet);
 }
 
 .nav-label {
@@ -613,13 +638,13 @@
 }
 
 .photo-action {
-  width: 46px;
-  height: 46px;
-  border: 2px solid color-mix(in oklab, oklch(1 0 0) 68%, transparent);
+  width: 48px;
+  height: 48px;
+  border: 1px solid color-mix(in oklab, var(--royal-purple) 14%, transparent);
   border-radius: 50%;
-  background: color-mix(in oklab, oklch(1 0 0) 92%, transparent);
+  background: var(--card);
   color: var(--royal-purple);
-  box-shadow: 0 6px 18px color-mix(in oklab, var(--midnight-purple) 24%, transparent);
+  box-shadow: 0 5px 14px color-mix(in oklab, var(--midnight-purple) 22%, transparent);
   transition:
     transform 160ms ease,
     background-color 160ms ease,
@@ -627,15 +652,28 @@
 }
 
 .photo-action:hover {
-  transform: scale(1.05);
-  background: oklch(1 0 0);
+  transform: translateY(-2px);
+  background: var(--card);
   color: var(--electric-violet);
-  box-shadow: 0 8px 20px color-mix(in oklab, var(--midnight-purple) 30%, transparent);
+  box-shadow: 0 8px 18px color-mix(in oklab, var(--midnight-purple) 28%, transparent);
+}
+
+.photo-action-view.is-selected {
+  background: color-mix(in oklab, var(--soft-lavender) 36%, var(--card));
+  color: var(--royal-purple);
+}
+
+.photo-action-pass {
+  color: var(--destructive);
+}
+
+.photo-action-undo {
+  color: var(--muted-foreground);
 }
 
 .photo-action-primary {
-  width: 50px;
-  height: 50px;
+  width: 52px;
+  height: 52px;
   border: 0;
   background-color: var(--royal-purple);
   background-image: var(--gradient-brand);
@@ -649,9 +687,9 @@
 }
 
 .photo-action svg {
-  width: 21px;
-  height: 21px;
-  stroke-width: 2.7;
+  width: 22px;
+  height: 22px;
+  stroke-width: 2.6;
 }
 
 .profile-details {
@@ -722,35 +760,6 @@
   color: color-mix(in oklab, oklch(1 0 0) 92%, transparent);
   font-size: 12px;
   line-height: 1.45;
-}
-
-.profile-expand {
-  display: flex;
-  width: 100%;
-  height: 36px;
-  justify-content: center;
-  margin-top: 9px;
-  border: 1px solid color-mix(in oklab, oklch(1 0 0) 24%, transparent);
-  border-radius: 8px;
-  background: var(--photo-glass);
-  color: oklch(1 0 0);
-  font-size: 12px;
-  backdrop-filter: blur(10px);
-}
-
-.profile-expand:hover {
-  background: color-mix(in oklab, var(--soft-lavender) 18%, var(--photo-glass));
-  color: oklch(1 0 0);
-}
-
-.profile-expand svg {
-  width: 15px;
-  height: 15px;
-  transition: transform 160ms ease;
-}
-
-.profile-expand .chevron-up {
-  transform: rotate(180deg);
 }
 
 .discovery-aside {
@@ -1353,6 +1362,56 @@
   color: var(--royal-purple);
   font-size: 22px;
   font-weight: 700;
+}
+
+.profile-photo-control {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.profile-photo-preview {
+  object-fit: cover;
+}
+
+.profile-photo-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.profile-photo-label {
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--card);
+  color: var(--royal-purple);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
+}
+
+.profile-photo-label:hover {
+  border-color: var(--lavender);
+  background: var(--secondary);
+}
+
+.profile-photo-file:focus-visible + .profile-photo-label {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
 }
 
 .profile-placeholder-avatar svg {

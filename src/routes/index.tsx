@@ -1,10 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import {
   ArrowLeft,
   BadgeCheck,
-  ChevronDown,
   ChevronRight,
   Compass,
   Crown,
@@ -14,7 +13,6 @@ import {
   RotateCcw,
   Send,
   SlidersHorizontal,
-  Star,
   UserRound,
   X,
   Zap,
@@ -164,8 +162,17 @@ function Index() {
   const [sentMessages, setSentMessages] = useState<Array<SentMessage>>([]);
   const [profileName, setProfileName] = useState("");
   const [profileBio, setProfileBio] = useState("");
+  const [profilePhoto, setProfilePhoto] = useState("");
   const [premiumOpen, setPremiumOpen] = useState(false);
   const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    return () => {
+      if (profilePhoto.length > 0) {
+        URL.revokeObjectURL(profilePhoto);
+      }
+    };
+  }, [profilePhoto]);
 
   const activeProfile = profiles[profileIndex] ?? firstProfile;
   const incomingProfiles = profiles.filter((profile) => profile.id !== firstProfile.id);
@@ -267,6 +274,15 @@ function Index() {
     setNotice("Profile updated for this visit.");
   }
 
+  function changeProfilePhoto(event: SyntheticEvent<HTMLInputElement>): void {
+    const imageFile = event.currentTarget.files?.item(0);
+    if (imageFile === null || imageFile === undefined) {
+      return;
+    }
+    setProfilePhoto(URL.createObjectURL(imageFile));
+    event.currentTarget.value = "";
+  }
+
   function changeTab(tab: TabKey): void {
     setActiveTab(tab);
     setFiltersOpen(false);
@@ -352,8 +368,10 @@ function Index() {
             <ProfileScreen
               profileName={profileName}
               profileBio={profileBio}
+              profilePhoto={profilePhoto}
               onNameChange={setProfileName}
               onBioChange={setProfileBio}
+              onProfilePhotoChange={changeProfilePhoto}
               onSave={saveProfile}
               onPremium={() => {
                 setPremiumOpen(true);
@@ -367,7 +385,12 @@ function Index() {
           )
         ) : null}
       </main>
-      <BottomNavigation activeTab={activeTab} onChange={changeTab} />
+      <BottomNavigation
+        activeTab={activeTab}
+        onChange={changeTab}
+        profileName={profileName}
+        profilePhoto={profilePhoto}
+      />
     </div>
   );
 }
@@ -418,9 +441,16 @@ function SiteHeader({ onFilters, onBoost }: SiteHeaderProps) {
 type BottomNavigationProps = {
   activeTab: TabKey;
   onChange: (tab: TabKey) => void;
+  profileName: string;
+  profilePhoto: string;
 };
 
-function BottomNavigation({ activeTab, onChange }: BottomNavigationProps) {
+function BottomNavigation({
+  activeTab,
+  onChange,
+  profileName,
+  profilePhoto,
+}: BottomNavigationProps) {
   return (
     <nav className="bottom-nav" aria-label="Main navigation">
       <Button
@@ -484,8 +514,16 @@ function BottomNavigation({ activeTab, onChange }: BottomNavigationProps) {
           onChange("me");
         }}
       >
-        <span className="nav-icon-wrap">
-          <UserRound aria-hidden="true" />
+        <span className={`nav-icon-wrap${profilePhoto.length > 0 ? " nav-profile-photo" : ""}`}>
+          {profilePhoto.length > 0 ? (
+            <img src={profilePhoto} alt="" />
+          ) : profileName.trim().length > 0 ? (
+            <span className="nav-profile-initial" aria-hidden="true">
+              {profileName.trim().charAt(0).toUpperCase()}
+            </span>
+          ) : (
+            <UserRound aria-hidden="true" />
+          )}
         </span>
         <span className="nav-label">Me</span>
       </Button>
@@ -548,28 +586,29 @@ function MeetScreen({
 
           <div className="profile-action-stack" aria-label="Profile actions">
             <Button
-              variant="outline"
+              variant="ghost"
               size="icon"
-              className="photo-action"
-              title={`Say hello to ${profile.name}`}
-              aria-label={`Say hello to ${profile.name}`}
+              className={`photo-action photo-action-view${detailsOpen ? " is-selected" : ""}`}
+              title={detailsOpen ? "Hide profile details" : "View profile"}
+              aria-label={detailsOpen ? "Hide profile details" : "View profile"}
+              aria-expanded={detailsOpen}
+              onClick={() => {
+                onToggleDetails();
+              }}
+            >
+              <UserRound />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="photo-action photo-action-message"
+              title={`Send a message to ${profile.name}`}
+              aria-label={`Send a message to ${profile.name}`}
               onClick={() => {
                 onMessage(profile.id);
               }}
             >
               <Send />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="photo-action"
-              title="Send a special like"
-              aria-label="Send a special like"
-              onClick={() => {
-                onDecision(true, true);
-              }}
-            >
-              <Star />
             </Button>
             <Button
               variant="brand"
@@ -586,7 +625,7 @@ function MeetScreen({
             <Button
               variant="outline"
               size="icon"
-              className="photo-action"
+              className="photo-action photo-action-pass"
               title="Pass on this profile"
               aria-label="Pass on this profile"
               onClick={() => {
@@ -598,7 +637,7 @@ function MeetScreen({
             <Button
               variant="outline"
               size="icon"
-              className="photo-action"
+              className="photo-action photo-action-undo"
               title="Undo last choice"
               aria-label="Undo last choice"
               onClick={onUndo}
@@ -624,15 +663,6 @@ function MeetScreen({
               ))}
             </div>
             {detailsOpen ? <p className="profile-bio">{profile.bio}</p> : null}
-            <Button
-              variant="ghost"
-              className="profile-expand"
-              aria-expanded={detailsOpen}
-              onClick={onToggleDetails}
-            >
-              {detailsOpen ? "A little less" : "View full profile"}
-              <ChevronDown className={detailsOpen ? "chevron-up" : ""} aria-hidden="true" />
-            </Button>
           </div>
         </article>
       </section>
@@ -1019,8 +1049,10 @@ function InboxScreen({
 type ProfileScreenProps = {
   profileName: string;
   profileBio: string;
+  profilePhoto: string;
   onNameChange: (value: string) => void;
   onBioChange: (value: string) => void;
+  onProfilePhotoChange: (event: SyntheticEvent<HTMLInputElement>) => void;
   onSave: (event: SyntheticEvent<HTMLFormElement>) => void;
   onPremium: () => void;
   onFilters: () => void;
@@ -1031,8 +1063,10 @@ type ProfileScreenProps = {
 function ProfileScreen({
   profileName,
   profileBio,
+  profilePhoto,
   onNameChange,
   onBioChange,
+  onProfilePhotoChange,
   onSave,
   onPremium,
   onFilters,
@@ -1052,12 +1086,33 @@ function ProfileScreen({
       <div className="profile-editor-layout">
         <form className="profile-editor" onSubmit={onSave}>
           <div className="profile-editor-heading">
-            <div className="profile-placeholder-avatar" aria-hidden="true">
-              {profileName.trim().length > 0 ? (
-                <span>{profileName.trim().charAt(0).toUpperCase()}</span>
+            <div className="profile-photo-control">
+              {profilePhoto.length > 0 ? (
+                <img
+                  className="profile-placeholder-avatar profile-photo-preview"
+                  src={profilePhoto}
+                  alt={profileName.trim().length > 0 ? `${profileName.trim()} profile photo` : "Your profile photo"}
+                />
               ) : (
-                <UserRound />
+                <div className="profile-placeholder-avatar" aria-hidden="true">
+                  {profileName.trim().length > 0 ? (
+                    <span>{profileName.trim().charAt(0).toUpperCase()}</span>
+                  ) : (
+                    <UserRound />
+                  )}
+                </div>
               )}
+              <Input
+                id="profile-photo-input"
+                className="profile-photo-file"
+                type="file"
+                accept="image/*"
+                aria-label="Choose your profile photo"
+                onChange={onProfilePhotoChange}
+              />
+              <label className="profile-photo-label" htmlFor="profile-photo-input">
+                {profilePhoto.length > 0 ? "Change photo" : "Add photo"}
+              </label>
             </div>
             <div>
               <p className="eyebrow">START WITH YOU</p>
