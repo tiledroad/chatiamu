@@ -359,21 +359,21 @@
 
 .bottom-nav {
   position: fixed;
-  right: auto;
-  bottom: max(10px, env(safe-area-inset-bottom));
-  left: 50%;
+  inset-inline-start: 50%;
+  inset-block-end: max(12px, env(safe-area-inset-bottom, 0px));
   z-index: 30;
   display: grid;
   width: min(520px, calc(100% - 24px));
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 4px;
-  padding: 7px;
-  transform: translateX(-50%);
-  border: 1px solid var(--border);
-  border-radius: 18px;
-  background: color-mix(in oklab, var(--card) 96%, transparent);
+  padding: 6px;
+  margin: 0;
+  transform: translate3d(-50%, 0, 0);
+  border: 1px solid color-mix(in oklab, var(--border) 72%, transparent);
+  border-radius: 16px;
+  background: color-mix(in oklab, var(--background) 58%, transparent);
   box-shadow: var(--navigation-shadow);
-  backdrop-filter: blur(18px);
+  backdrop-filter: blur(24px) saturate(155%);
 }
 
 .nav-item {
@@ -389,31 +389,28 @@
   color: var(--muted-foreground);
   transition:
     background-color 160ms ease,
-    color 160ms ease,
-    transform 160ms ease;
+    color 160ms ease;
 }
 
 .nav-icon-wrap {
   display: grid;
-  width: 34px;
-  height: 34px;
+  width: 36px;
+  height: 36px;
   flex: 0 0 auto;
   place-items: center;
   border: 1px solid transparent;
-  border-radius: 11px;
+  border-radius: 10px;
   background: transparent;
   color: var(--primary);
   transition:
-    transform 160ms ease,
     background-color 160ms ease,
-    color 160ms ease,
-    box-shadow 160ms ease;
+    color 160ms ease;
 }
 
 .nav-icon-wrap svg {
-  width: 19px;
-  height: 19px;
-  stroke-width: 2.65;
+  width: 21px;
+  height: 21px;
+  stroke-width: 2.9;
 }
 
 .nav-icon-wrap.nav-profile-photo {
@@ -442,29 +439,34 @@
 
 .nav-item.is-active {
   color: var(--primary);
-  background: color-mix(in oklab, var(--soft-lavender) 32%, var(--card));
+  background: color-mix(in oklab, var(--soft-lavender) 24%, transparent);
 }
 
 .nav-item.is-active:hover {
-  background: color-mix(in oklab, var(--soft-lavender) 40%, var(--card));
+  background: color-mix(in oklab, var(--soft-lavender) 30%, transparent);
 }
 
 .dark .nav-item.is-active {
   color: var(--dark-text-primary);
+  background: color-mix(in oklab, var(--lavender) 20%, transparent);
 }
 
 .nav-item.is-active .nav-icon-wrap {
-  border-color: color-mix(in oklab, var(--lavender) 38%, var(--border));
-  background: color-mix(in oklab, var(--soft-lavender) 68%, var(--card));
-  color: var(--primary);
-  box-shadow: none;
-  transform: none;
+  border-color: transparent;
+  background: var(--gradient-brand);
+  color: var(--primary-foreground);
+  box-shadow: var(--brand-shadow);
 }
 
 .nav-item.is-active .nav-icon-wrap.nav-profile-photo {
   border: 2px solid var(--card);
   background: transparent;
   box-shadow: 0 0 0 2px var(--electric-violet);
+}
+
+.nav-item:active,
+.nav-item.is-active:active {
+  transform: none;
 }
 
 .nav-label {

@@ -542,7 +542,7 @@ function BottomNavigation({
         }}
       >
         <span className="nav-icon-wrap">
-          <MessageCircle aria-hidden="true" />
+          <MessageCircle aria-hidden="true" fill={activeTab === "messages" ? "currentColor" : "none"} />
         </span>
         <span className="nav-label">Messages</span>
       </Button>
