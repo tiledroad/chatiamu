@@ -1,23 +1,1038 @@
+import { useState } from "react";
+import type { SyntheticEvent } from "react";
 import { createFileRoute } from "@tanstack/react-router";
+import {
+  ArrowLeft,
+  BadgeCheck,
+  Bell,
+  ChevronDown,
+  ChevronRight,
+  Compass,
+  Crown,
+  Heart,
+  MapPin,
+  MessageCircle,
+  Send,
+  SlidersHorizontal,
+  Star,
+  UserRound,
+  X,
+} from "lucide-react";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import ashaPortrait from "@/assets/likes-profile-2.jpg";
+import mayaPortrait from "@/assets/likes-profile-1.jpg";
+import renPortrait from "@/assets/featured-profile.jpg";
+
+type TabKey = "discover" | "likes" | "messages" | "me";
+type LikesView = "received" | "sent" | "visitors";
+
+type Profile = {
+  id: string;
+  name: string;
+  age: number;
+  photo: string;
+  location: string;
+  occupation: string;
+  tags: Array<string>;
+  bio: string;
+};
+
+type Conversation = {
+  id: string;
+  name: string;
+  photo: string;
+  preview: string;
+  time: string;
+  unread: boolean;
+};
+
+type SentMessage = {
+  id: string;
+  conversationId: string;
+  text: string;
+};
+
+const firstProfile: Profile = {
+  id: "ren",
+  name: "Ren",
+  age: 31,
+  photo: renPortrait,
+  location: "4 km away · Central",
+  occupation: "Product designer",
+  tags: ["Night markets", "Photography", "Long walks"],
+  bio: "I collect tiny neighborhood discoveries and always order one more dish for the table.",
+};
+
+const profiles: Array<Profile> = [
+  firstProfile,
+  {
+    id: "maya",
+    name: "Maya",
+    age: 29,
+    photo: mayaPortrait,
+    location: "6 km away · Arts district",
+    occupation: "Gallery coordinator",
+    tags: ["Art museums", "Sunday coffee", "Live music"],
+    bio: "Most weekends you can find me wandering through a gallery or trying a new bakery.",
+  },
+  {
+    id: "asha",
+    name: "Asha",
+    age: 30,
+    photo: ashaPortrait,
+    location: "8 km away · Riverside",
+    occupation: "Community architect",
+    tags: ["Green spaces", "Good books", "Street food"],
+    bio: "Here for thoughtful conversations, city walks, and the kind of food you share.",
+  },
+];
+
+const conversations: Array<Conversation> = [
+  {
+    id: "maya",
+    name: "Maya",
+    photo: mayaPortrait,
+    preview: "I found a new little gallery you might like.",
+    time: "12m",
+    unread: true,
+  },
+  {
+    id: "asha",
+    name: "Asha",
+    photo: ashaPortrait,
+    preview: "That riverside walk sounds perfect.",
+    time: "Yesterday",
+    unread: false,
+  },
+];
+
 export const Route = createFileRoute("/")({
+  head: () => ({
+    meta: [
+      { title: "CHATIAMU — Discover. Connect. Belong." },
+      {
+        name: "description",
+        content: "Meet people who make your world feel a little closer.",
+      },
+      {
+        property: "og:title",
+        content: "CHATIAMU — Discover. Connect. Belong.",
+      },
+      {
+        property: "og:description",
+        content: "Meet people who make your world feel a little closer.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: Index,
 });
 
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
 function Index() {
+  const [activeTab, setActiveTab] = useState<TabKey>("discover");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [maximumAge, setMaximumAge] = useState(38);
+  const [distance, setDistance] = useState(40);
+  const [verifiedOnly, setVerifiedOnly] = useState(false);
+  const [expandSearch, setExpandSearch] = useState(true);
+  const [profileIndex, setProfileIndex] = useState(0);
+  const [profileDetailsOpen, setProfileDetailsOpen] = useState(false);
+  const [likesView, setLikesView] = useState<LikesView>("received");
+  const [likedIds, setLikedIds] = useState<Array<string>>([]);
+  const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
+  const [messageDraft, setMessageDraft] = useState("");
+  const [sentMessages, setSentMessages] = useState<Array<SentMessage>>([]);
+  const [profileName, setProfileName] = useState("");
+  const [profileBio, setProfileBio] = useState("");
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  const [notice, setNotice] = useState("");
+
+  const activeProfile = profiles[profileIndex] ?? firstProfile;
+  const incomingProfiles = profiles.filter((profile) => profile.id !== firstProfile.id);
+  const visibleLikes =
+    likesView === "sent"
+      ? profiles.filter((profile) => likedIds.includes(profile.id))
+      : incomingProfiles;
+  const activeConversation =
+    conversations.find((conversation) => conversation.id === activeConversationId) ?? null;
+
+  function openFilters(): void {
+    const wasDiscovering = activeTab === "discover";
+    setActiveTab("discover");
+    setFiltersOpen(wasDiscovering ? !filtersOpen : true);
+  }
+
+  function decideOnProfile(liked: boolean): void {
+    if (liked) {
+      setLikedIds((current) =>
+        current.includes(activeProfile.id) ? current : [...current, activeProfile.id],
+      );
+      setNotice(`You sent a like to ${activeProfile.name}.`);
+    } else {
+      setNotice(`You passed on ${activeProfile.name}.`);
+    }
+    setProfileIndex((current) => (current + 1) % profiles.length);
+    setProfileDetailsOpen(false);
+  }
+
+  function saveFilters(): void {
+    setFiltersOpen(false);
+    setNotice("Preferences updated for this visit.");
+  }
+
+  function openConversation(conversationId: string): void {
+    setActiveConversationId(conversationId);
+    setActiveTab("messages");
+  }
+
+  function sendMessage(event: SyntheticEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    const text = messageDraft.trim();
+    if (text.length === 0 || activeConversationId === null) {
+      return;
+    }
+    setSentMessages((current) => [
+      ...current,
+      {
+        id: globalThis.crypto.randomUUID(),
+        conversationId: activeConversationId,
+        text,
+      },
+    ]);
+    setMessageDraft("");
+  }
+
+  function saveProfile(event: SyntheticEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    setNotice("Profile updated for this visit.");
+  }
+
+  function changeTab(tab: TabKey): void {
+    setActiveTab(tab);
+    setFiltersOpen(false);
+    setPremiumOpen(false);
+  }
+
   return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
+    <div className="chatiamu-shell">
+      <SiteHeader
+        onFilters={openFilters}
+        onNotifications={() => {
+          setNotice("You are all caught up.");
+        }}
       />
+      <main className="main-view">
+        <p className={`app-notice${notice.length > 0 ? " is-visible" : ""}`} role="status">
+          {notice}
+        </p>
+        {activeTab === "discover" ? (
+          <>
+            {filtersOpen ? (
+              <FiltersPanel
+                maximumAge={maximumAge}
+                distance={distance}
+                verifiedOnly={verifiedOnly}
+                expandSearch={expandSearch}
+                onAgeChange={setMaximumAge}
+                onDistanceChange={setDistance}
+                onVerifiedChange={setVerifiedOnly}
+                onExpandChange={setExpandSearch}
+                onClose={() => {
+                  setFiltersOpen(false);
+                }}
+                onSave={saveFilters}
+              />
+            ) : null}
+            <DiscoverScreen
+              profile={activeProfile}
+              suggestions={incomingProfiles}
+              detailsOpen={profileDetailsOpen}
+              onDecision={decideOnProfile}
+              onToggleDetails={() => {
+                setProfileDetailsOpen((current) => !current);
+              }}
+              onFilters={openFilters}
+              onLikes={() => {
+                changeTab("likes");
+              }}
+            />
+          </>
+        ) : null}
+        {activeTab === "likes" ? (
+          <LikesScreen
+            view={likesView}
+            profiles={visibleLikes}
+            onChangeView={setLikesView}
+            onMessage={openConversation}
+          />
+        ) : null}
+        {activeTab === "messages" ? (
+          <InboxScreen
+            activeConversation={activeConversation}
+            activeConversationId={activeConversationId}
+            sentMessages={sentMessages}
+            messageDraft={messageDraft}
+            onOpen={setActiveConversationId}
+            onBack={() => {
+              setActiveConversationId(null);
+            }}
+            onDraftChange={setMessageDraft}
+            onSend={sendMessage}
+          />
+        ) : null}
+        {activeTab === "me" ? (
+          premiumOpen ? (
+            <PremiumScreen
+              onBack={() => {
+                setPremiumOpen(false);
+              }}
+            />
+          ) : (
+            <ProfileScreen
+              profileName={profileName}
+              profileBio={profileBio}
+              onNameChange={setProfileName}
+              onBioChange={setProfileBio}
+              onSave={saveProfile}
+              onPremium={() => {
+                setPremiumOpen(true);
+              }}
+              onFilters={openFilters}
+              onLikes={() => {
+                changeTab("likes");
+              }}
+              onNotice={setNotice}
+            />
+          )
+        ) : null}
+      </main>
+      <BottomNavigation activeTab={activeTab} onChange={changeTab} />
     </div>
+  );
+}
+
+type SiteHeaderProps = {
+  onFilters: () => void;
+  onNotifications: () => void;
+};
+
+function SiteHeader({ onFilters, onNotifications }: SiteHeaderProps) {
+  return (
+    <header className="app-header">
+      <div className="header-inner">
+        <div className="brand-lockup" aria-label="CHATIAMU">
+          <span className="brand-mark" aria-hidden="true">
+            <Heart size={17} strokeWidth={2.2} />
+          </span>
+          <span className="brand-wordmark">CHATIAMU</span>
+          <span className="brand-tagline">Discover. Connect. Belong.</span>
+        </div>
+        <div className="header-actions">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="header-icon"
+            title="Discovery filters"
+            aria-label="Discovery filters"
+            onClick={onFilters}
+          >
+            <SlidersHorizontal />
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="header-icon"
+            title="Notifications"
+            aria-label="Notifications"
+            onClick={onNotifications}
+          >
+            <Bell />
+          </Button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+type BottomNavigationProps = {
+  activeTab: TabKey;
+  onChange: (tab: TabKey) => void;
+};
+
+function BottomNavigation({ activeTab, onChange }: BottomNavigationProps) {
+  return (
+    <nav className="bottom-nav" aria-label="Main navigation">
+      <Button
+        variant="ghost"
+        className={`nav-item${activeTab === "discover" ? " is-active" : ""}`}
+        aria-pressed={activeTab === "discover"}
+        onClick={() => {
+          onChange("discover");
+        }}
+      >
+        <Compass aria-hidden="true" />
+        <span className="nav-label">Discover</span>
+      </Button>
+      <Button
+        variant="ghost"
+        className={`nav-item${activeTab === "likes" ? " is-active" : ""}`}
+        aria-pressed={activeTab === "likes"}
+        onClick={() => {
+          onChange("likes");
+        }}
+      >
+        <Heart aria-hidden="true" />
+        <span className="nav-count">2</span>
+        <span className="nav-label">Likes</span>
+      </Button>
+      <Button
+        variant="ghost"
+        className={`nav-item${activeTab === "messages" ? " is-active" : ""}`}
+        aria-pressed={activeTab === "messages"}
+        onClick={() => {
+          onChange("messages");
+        }}
+      >
+        <MessageCircle aria-hidden="true" />
+        <span className="nav-label">Messages</span>
+      </Button>
+      <Button
+        variant="ghost"
+        className={`nav-item${activeTab === "me" ? " is-active" : ""}`}
+        aria-pressed={activeTab === "me"}
+        onClick={() => {
+          onChange("me");
+        }}
+      >
+        <UserRound aria-hidden="true" />
+        <span className="nav-label">Me</span>
+      </Button>
+    </nav>
+  );
+}
+
+type DiscoverScreenProps = {
+  profile: Profile;
+  suggestions: Array<Profile>;
+  detailsOpen: boolean;
+  onDecision: (liked: boolean) => void;
+  onToggleDetails: () => void;
+  onFilters: () => void;
+  onLikes: () => void;
+};
+
+function DiscoverScreen({
+  profile,
+  suggestions,
+  detailsOpen,
+  onDecision,
+  onToggleDetails,
+  onFilters,
+  onLikes,
+}: DiscoverScreenProps) {
+  return (
+    <div className="discovery-layout">
+      <aside className="discovery-aside discovery-aside-left">
+        <p className="eyebrow">A LITTLE CLOSER</p>
+        <h2>Good connections start with curiosity.</h2>
+        <p className="aside-copy">
+          Find people nearby who share your pace, your interests, or your next favorite place.
+        </p>
+        <div className="aside-rule" />
+        <p className="aside-label">YOUR DISCOVERY</p>
+        <p className="aside-value">People nearby</p>
+        <p className="aside-detail">Thoughtful profiles, one hello at a time.</p>
+        <Button variant="outline" className="aside-action" onClick={onFilters}>
+          <SlidersHorizontal /> Preferences
+        </Button>
+      </aside>
+
+      <section className="discover-center" aria-labelledby="discover-title">
+        <div className="screen-heading discovery-heading">
+          <div>
+            <p className="eyebrow">DISCOVER</p>
+            <h1 id="discover-title">People near you</h1>
+          </div>
+          <div className="location-pill">
+            <MapPin aria-hidden="true" />
+            <span>Nearby</span>
+          </div>
+        </div>
+
+        <article className="profile-card" aria-label={`${profile.name}, age ${profile.age}`}>
+          <img className="profile-photo" src={profile.photo} alt={`${profile.name} outdoors in the city`} />
+          <div className="profile-topline">
+            <span className="online-pill">
+              <span className="online-dot" /> Active recently
+            </span>
+            <span className="verified-pill">
+              <BadgeCheck aria-hidden="true" /> Verified
+            </span>
+          </div>
+
+          <div className="profile-action-stack" aria-label="Profile actions">
+            <Button
+              variant="outline"
+              size="icon"
+              className="photo-action"
+              title="Pass on this profile"
+              aria-label="Pass on this profile"
+              onClick={() => {
+                onDecision(false);
+              }}
+            >
+              <X />
+            </Button>
+            <Button
+              variant="brand"
+              size="icon"
+              className="photo-action photo-action-primary"
+              title="Like this profile"
+              aria-label="Like this profile"
+              onClick={() => {
+                onDecision(true);
+              }}
+            >
+              <Heart fill="currentColor" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="photo-action"
+              title="Send a special like"
+              aria-label="Send a special like"
+              onClick={() => {
+                onDecision(true);
+              }}
+            >
+              <Star />
+            </Button>
+          </div>
+
+          <div className="profile-details">
+            <p className="profile-location">
+              <MapPin aria-hidden="true" /> {profile.location}
+            </p>
+            <h2 className="profile-name">
+              {profile.name}, {profile.age}
+              <BadgeCheck aria-label="Verified profile" />
+            </h2>
+            <p className="profile-occupation">{profile.occupation}</p>
+            <div className="profile-tags" aria-label="Interests">
+              {profile.tags.map((tag) => (
+                <span className="profile-tag" key={tag}>
+                  {tag}
+                </span>
+              ))}
+            </div>
+            {detailsOpen ? <p className="profile-bio">{profile.bio}</p> : null}
+            <Button
+              variant="ghost"
+              className="profile-expand"
+              aria-expanded={detailsOpen}
+              onClick={onToggleDetails}
+            >
+              {detailsOpen ? "A little less" : "View full profile"}
+              <ChevronDown className={detailsOpen ? "chevron-up" : ""} aria-hidden="true" />
+            </Button>
+          </div>
+        </article>
+        <div className="decision-caption">
+          <span>Choose what feels right</span>
+          <Button variant="ghost" className="text-action" onClick={onLikes}>
+            See who likes you
+          </Button>
+        </div>
+      </section>
+
+      <aside className="discovery-aside discovery-aside-right">
+        <div className="aside-list-heading">
+          <div>
+            <p className="eyebrow">FRESH FACES</p>
+            <h2>Recently nearby</h2>
+          </div>
+          <span className="nearby-count">{suggestions.length}</span>
+        </div>
+        <div className="nearby-list">
+          {suggestions.map((suggestion) => (
+            <div className="nearby-person" key={suggestion.id}>
+              <img src={suggestion.photo} alt="" />
+              <div>
+                <p className="nearby-name">
+                  {suggestion.name}, {suggestion.age}
+                </p>
+                <p className="nearby-distance">{suggestion.location.split(" · ")[0]}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="aside-rule" />
+        <p className="aside-detail">The best conversations often begin with a small detail.</p>
+      </aside>
+    </div>
+  );
+}
+
+type FiltersPanelProps = {
+  maximumAge: number;
+  distance: number;
+  verifiedOnly: boolean;
+  expandSearch: boolean;
+  onAgeChange: (value: number) => void;
+  onDistanceChange: (value: number) => void;
+  onVerifiedChange: (value: boolean) => void;
+  onExpandChange: (value: boolean) => void;
+  onClose: () => void;
+  onSave: () => void;
+};
+
+function FiltersPanel({
+  maximumAge,
+  distance,
+  verifiedOnly,
+  expandSearch,
+  onAgeChange,
+  onDistanceChange,
+  onVerifiedChange,
+  onExpandChange,
+  onClose,
+  onSave,
+}: FiltersPanelProps) {
+  return (
+    <section className="filter-panel" aria-labelledby="filter-title">
+      <div className="filter-heading">
+        <div>
+          <p className="eyebrow">YOUR PREFERENCES</p>
+          <h2 id="filter-title">Discovery filters</h2>
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          title="Close filters"
+          aria-label="Close filters"
+          onClick={onClose}
+        >
+          <X />
+        </Button>
+      </div>
+      <div className="filter-grid">
+        <div className="range-field">
+          <label htmlFor="maximum-age">
+            Age range <strong>18–{maximumAge}</strong>
+          </label>
+          <Input
+            id="maximum-age"
+            className="range-control"
+            type="range"
+            min="25"
+            max="60"
+            value={maximumAge}
+            onChange={(event) => {
+              onAgeChange(Number(event.currentTarget.value));
+            }}
+          />
+        </div>
+        <div className="range-field">
+          <label htmlFor="distance-range">
+            Distance <strong>{distance} km</strong>
+          </label>
+          <Input
+            id="distance-range"
+            className="range-control"
+            type="range"
+            min="5"
+            max="100"
+            step="5"
+            value={distance}
+            onChange={(event) => {
+              onDistanceChange(Number(event.currentTarget.value));
+            }}
+          />
+        </div>
+        <div className="filter-switch-row">
+          <div>
+            <label htmlFor="verified-only">Verified profiles</label>
+            <p>Show people with a verified photo.</p>
+          </div>
+          <Switch id="verified-only" checked={verifiedOnly} onCheckedChange={onVerifiedChange} />
+        </div>
+        <div className="filter-switch-row">
+          <div>
+            <label htmlFor="expand-search">Expand search area</label>
+            <p>Include nearby neighborhoods.</p>
+          </div>
+          <Switch id="expand-search" checked={expandSearch} onCheckedChange={onExpandChange} />
+        </div>
+      </div>
+      <Button variant="brand" className="filter-save" onClick={onSave}>
+        Save preferences
+      </Button>
+    </section>
+  );
+}
+
+type LikesScreenProps = {
+  view: LikesView;
+  profiles: Array<Profile>;
+  onChangeView: (view: LikesView) => void;
+  onMessage: (conversationId: string) => void;
+};
+
+function LikesScreen({ view, profiles: shownProfiles, onChangeView, onMessage }: LikesScreenProps) {
+  const tabs: Array<{ key: LikesView; label: string }> = [
+    { key: "received", label: "Received" },
+    { key: "visitors", label: "Visitors" },
+    { key: "sent", label: "Sent" },
+  ];
+
+  return (
+    <section className="content-page" aria-labelledby="likes-title">
+      <div className="screen-heading">
+        <div>
+          <p className="eyebrow">GOOD SIGNS</p>
+          <h1 id="likes-title">Likes</h1>
+          <p className="screen-subtitle">A little curiosity can go a long way.</p>
+        </div>
+      </div>
+      <div className="segmented-tabs" role="tablist" aria-label="Likes activity">
+        {tabs.map((tab) => (
+          <Button
+            key={tab.key}
+            variant={view === tab.key ? "secondary" : "ghost"}
+            className="segment-tab"
+            role="tab"
+            aria-selected={view === tab.key}
+            onClick={() => {
+              onChangeView(tab.key);
+            }}
+          >
+            {tab.label}
+          </Button>
+        ))}
+      </div>
+      {shownProfiles.length > 0 ? (
+        <div className="likes-grid">
+          {shownProfiles.map((profile) => (
+            <article className="member-tile" key={profile.id}>
+              <img src={profile.photo} alt={`${profile.name}, ${profile.age}`} />
+              <div className="member-tile-shade" />
+              <div className="member-tile-content">
+                <div>
+                  <h2>
+                    {profile.name}, {profile.age}
+                  </h2>
+                  <p>{profile.location}</p>
+                </div>
+                <Button
+                  variant="brand"
+                  size="icon"
+                  className="member-message"
+                  title={`Message ${profile.name}`}
+                  aria-label={`Message ${profile.name}`}
+                  onClick={() => {
+                    onMessage(profile.id);
+                  }}
+                >
+                  <MessageCircle />
+                </Button>
+              </div>
+            </article>
+          ))}
+        </div>
+      ) : (
+        <div className="empty-state">
+          <Heart aria-hidden="true" />
+          <h2>No outgoing likes yet</h2>
+          <p>When someone catches your eye, you’ll find them here.</p>
+        </div>
+      )}
+    </section>
+  );
+}
+
+type InboxScreenProps = {
+  activeConversation: Conversation | null;
+  activeConversationId: string | null;
+  sentMessages: Array<SentMessage>;
+  messageDraft: string;
+  onOpen: (conversationId: string) => void;
+  onBack: () => void;
+  onDraftChange: (value: string) => void;
+  onSend: (event: SyntheticEvent<HTMLFormElement>) => void;
+};
+
+function InboxScreen({
+  activeConversation,
+  activeConversationId,
+  sentMessages,
+  messageDraft,
+  onOpen,
+  onBack,
+  onDraftChange,
+  onSend,
+}: InboxScreenProps) {
+  const messagesForConversation =
+    activeConversation === null
+      ? []
+      : sentMessages.filter((message) => message.conversationId === activeConversation.id);
+
+  return (
+    <section className="content-page inbox-page" aria-labelledby="messages-title">
+      <div className="inbox-layout">
+        <div className={`conversation-column${activeConversation === null ? "" : " is-hidden-mobile"}`}>
+          <div className="screen-heading">
+            <div>
+              <p className="eyebrow">IN GOOD COMPANY</p>
+              <h1 id="messages-title">Messages</h1>
+              <p className="screen-subtitle">Keep a good conversation going.</p>
+            </div>
+          </div>
+          <div className="conversation-list">
+            {conversations.map((conversation) => (
+              <Button
+                variant="ghost"
+                className={`conversation-row${activeConversationId === conversation.id ? " is-selected" : ""}`}
+                key={conversation.id}
+                aria-pressed={activeConversationId === conversation.id}
+                onClick={() => {
+                  onOpen(conversation.id);
+                }}
+              >
+                <img src={conversation.photo} alt="" />
+                <span className="conversation-copy">
+                  <span className="conversation-title">
+                    {conversation.name}
+                    {conversation.unread ? <span className="unread-dot" aria-label="Unread" /> : null}
+                  </span>
+                  <span className="conversation-preview">{conversation.preview}</span>
+                </span>
+                <span className="conversation-time">{conversation.time}</span>
+              </Button>
+            ))}
+          </div>
+        </div>
+
+        {activeConversation === null ? (
+          <div className="empty-chat">
+            <MessageCircle aria-hidden="true" />
+            <p>Choose a conversation to pick up where you left off.</p>
+          </div>
+        ) : (
+          <section className="chat-panel" aria-label={`Conversation with ${activeConversation.name}`}>
+            <header className="chat-header">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="chat-back"
+                title="Back to messages"
+                aria-label="Back to messages"
+                onClick={onBack}
+              >
+                <ArrowLeft />
+              </Button>
+              <img src={activeConversation.photo} alt="" />
+              <div>
+                <h2>{activeConversation.name}</h2>
+                <p>Connected nearby</p>
+              </div>
+            </header>
+            <div className="chat-transcript" aria-live="polite">
+              <p className="chat-date">TODAY</p>
+              <div className="message-bubble message-incoming">
+                Hey, I found a new little gallery you might like.
+              </div>
+              <div className="message-bubble message-outgoing">
+                That sounds lovely. I’m always up for a new place.
+              </div>
+              {messagesForConversation.map((message) => (
+                <div className="message-bubble message-outgoing" key={message.id}>
+                  {message.text}
+                </div>
+              ))}
+            </div>
+            <form className="chat-composer" onSubmit={onSend}>
+              <Input
+                type="text"
+                value={messageDraft}
+                onChange={(event) => {
+                  onDraftChange(event.currentTarget.value);
+                }}
+                placeholder="Write a thoughtful hello…"
+                aria-label="Write a message"
+              />
+              <Button
+                variant="brand"
+                size="icon"
+                type="submit"
+                title="Send message"
+                aria-label="Send message"
+              >
+                <Send />
+              </Button>
+            </form>
+          </section>
+        )}
+      </div>
+    </section>
+  );
+}
+
+type ProfileScreenProps = {
+  profileName: string;
+  profileBio: string;
+  onNameChange: (value: string) => void;
+  onBioChange: (value: string) => void;
+  onSave: (event: SyntheticEvent<HTMLFormElement>) => void;
+  onPremium: () => void;
+  onFilters: () => void;
+  onLikes: () => void;
+  onNotice: (message: string) => void;
+};
+
+function ProfileScreen({
+  profileName,
+  profileBio,
+  onNameChange,
+  onBioChange,
+  onSave,
+  onPremium,
+  onFilters,
+  onLikes,
+  onNotice,
+}: ProfileScreenProps) {
+  return (
+    <section className="content-page profile-page" aria-labelledby="profile-title">
+      <div className="screen-heading">
+        <div>
+          <p className="eyebrow">YOUR SPACE</p>
+          <h1 id="profile-title">Your profile</h1>
+          <p className="screen-subtitle">Let people meet the person behind the first hello.</p>
+        </div>
+      </div>
+
+      <div className="profile-editor-layout">
+        <form className="profile-editor" onSubmit={onSave}>
+          <div className="profile-editor-heading">
+            <div className="profile-placeholder-avatar" aria-hidden="true">
+              {profileName.trim().length > 0 ? (
+                <span>{profileName.trim().charAt(0).toUpperCase()}</span>
+              ) : (
+                <UserRound />
+              )}
+            </div>
+            <div>
+              <p className="eyebrow">START WITH YOU</p>
+              <h2>{profileName.trim().length > 0 ? profileName : "Your name"}</h2>
+              <p>Add a few details to make a connection feel more personal.</p>
+            </div>
+          </div>
+          <div className="profile-field">
+            <label htmlFor="profile-name">Name</label>
+            <Input
+              id="profile-name"
+              type="text"
+              value={profileName}
+              onChange={(event) => {
+                onNameChange(event.currentTarget.value);
+              }}
+              placeholder="What should people call you?"
+            />
+          </div>
+          <div className="profile-field">
+            <label htmlFor="profile-bio">A little about you</label>
+            <Input
+              id="profile-bio"
+              type="text"
+              value={profileBio}
+              onChange={(event) => {
+                onBioChange(event.currentTarget.value);
+              }}
+              placeholder="A place, a passion, or a perfect Sunday…"
+            />
+          </div>
+          <Button variant="brand" type="submit" className="profile-save">
+            Save profile
+          </Button>
+        </form>
+
+        <div className="profile-side-content">
+          <section className="premium-promo" aria-labelledby="premium-promo-title">
+            <div className="premium-promo-heading">
+              <div>
+                <p className="eyebrow">A LITTLE MORE ROOM</p>
+                <h2 id="premium-promo-title">CHATIAMU Premium</h2>
+              </div>
+              <Crown aria-hidden="true" />
+            </div>
+            <p>More ways to find the conversations you’re looking for.</p>
+            <Button variant="brand" onClick={onPremium}>
+              Explore Premium
+            </Button>
+          </section>
+
+          <section className="profile-links" aria-labelledby="profile-links-title">
+            <p className="eyebrow" id="profile-links-title">YOUR CHATIAMU</p>
+            <Button variant="ghost" className="profile-link-row" onClick={onLikes}>
+              <Heart aria-hidden="true" />
+              <span>People who like you</span>
+              <ChevronRight aria-hidden="true" />
+            </Button>
+            <Button variant="ghost" className="profile-link-row" onClick={onFilters}>
+              <SlidersHorizontal aria-hidden="true" />
+              <span>Discovery preferences</span>
+              <ChevronRight aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              className="profile-link-row"
+              onClick={() => {
+                onNotice("Account privacy settings are not connected in this preview.");
+              }}
+            >
+              <BadgeCheck aria-hidden="true" />
+              <span>Privacy and verification</span>
+              <ChevronRight aria-hidden="true" />
+            </Button>
+          </section>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+type PremiumScreenProps = {
+  onBack: () => void;
+};
+
+function PremiumScreen({ onBack }: PremiumScreenProps) {
+  return (
+    <section className="premium-screen" aria-labelledby="premium-title">
+      <Button variant="ghost" className="premium-back" onClick={onBack}>
+        <ArrowLeft aria-hidden="true" /> Back to your profile
+      </Button>
+      <div className="premium-content">
+        <div className="premium-emblem" aria-hidden="true">
+          <Crown />
+        </div>
+        <p className="eyebrow">CHATIAMU PREMIUM</p>
+        <h1 id="premium-title">More room for the connections that matter.</h1>
+        <p className="premium-description">
+          A considered set of extras for people who want to meet with more intention.
+        </p>
+        <ul className="premium-benefits">
+          <li><Heart aria-hidden="true" /> See the people who already like you</li>
+          <li><Compass aria-hidden="true" /> Discover beyond your usual neighborhood</li>
+          <li><BadgeCheck aria-hidden="true" /> Give your profile a little more visibility</li>
+        </ul>
+        <p className="premium-preview-note">Membership plans and payments are not connected in this preview.</p>
+        <Button variant="brand" className="premium-return" onClick={onBack}>
+          Return to your profile
+        </Button>
+      </div>
+    </section>
   );
 }

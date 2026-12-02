@@ -52,3 +52,7 @@ belong to this project, so change one only when the user asks for a different
 standard. Only Oxlint loads `tools/oxlint/`, `@cloudflare/oxlint-config`,
 `@oxlint/plugins` and `oxlint-tsgolint`, so keep them even when a tool reports
 them unused.
+
+## App structure
+
+- Keep CHATIAMU's initial experience as a frontend-only discovery prototype with navigation and screen state local to the home page; add persistence or sign-in only when requested, so the first release stays easy to explore without account setup.
