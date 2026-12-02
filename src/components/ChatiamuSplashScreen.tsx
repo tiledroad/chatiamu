@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 
 import { ChatiamuMark } from "@/components/ChatiamuMark";
-import logoAsset from "@/assets/chatiamu-logo.png.asset.json";
+import logoAsset from "@/assets/chatiamu-logo-transparent.png.asset.json";
 
 export function ChatiamuSplashScreen(): ReactElement {
   return (

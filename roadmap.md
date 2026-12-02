@@ -37,3 +37,8 @@
 - [x] Use the animated logo mark for account and saved-chat loading states.
 - [x] Add a reduced-motion-aware splash with the centered logo and bold CHATIAMU name.
 - [x] Verify the animation, phone/desktop layout, icon files, lint, and tests.
+
+## Logo background and splash size
+
+- [x] Remove the square backdrop from the shared logo and app icons.
+- [x] Reduce the splash logo size and verify it on a phone screen.
