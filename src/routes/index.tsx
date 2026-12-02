@@ -336,6 +336,15 @@ function Index() {
       if (window.scrollY !== 0) {
         window.scrollTo(0, 0);
       }
+      const chatInputFocused = document.activeElement?.matches(".chat-composer-input") ?? false;
+      if (chatInputFocused) {
+        requestAnimationFrame(() => {
+          const transcript = document.querySelector<HTMLElement>(".chat-transcript");
+          if (transcript !== null) {
+            transcript.scrollTop = transcript.scrollHeight;
+          }
+        });
+      }
     };
 
     if (activeConversationId !== null) {
@@ -1306,7 +1315,11 @@ function InboxScreen({
     .map(({ conversation }) => conversation);
 
   return (
-    <section className="content-page inbox-page" aria-labelledby="messages-title">
+    <section
+      className="content-page inbox-page"
+      aria-labelledby="messages-title"
+      aria-busy={chatDataLoading}
+    >
       <div className="inbox-layout">
         <div className={`conversation-column${activeConversation === null ? "" : " is-hidden-mobile"}`}>
           <div className="inbox-overview">
@@ -1323,6 +1336,7 @@ function InboxScreen({
                     className={`header-icon inbox-filter-button${sortOrder === "oldest" ? " is-active" : ""}`}
                     title="Filter chats by last message"
                     aria-label="Filter chats by last message"
+                    disabled={chatDataLoading}
                   >
                     <ListFilter aria-hidden="true" />
                   </Button>
@@ -1471,6 +1485,7 @@ function InboxScreen({
                       title={isPinned ? `Unpin ${conversation.name} chat` : `Pin ${conversation.name} chat`}
                       aria-label={isPinned ? `Unpin ${conversation.name} chat` : `Pin ${conversation.name} chat`}
                       aria-pressed={isPinned}
+                      disabled={chatDataLoading}
                       onClick={() => {
                         onTogglePin(conversation.id);
                       }}
@@ -1604,7 +1619,7 @@ function InboxScreen({
                 type={messageDraft.trim().length > 0 ? "submit" : "button"}
                 title={messageDraft.trim().length > 0 ? "Send message" : "Voice messages are coming soon"}
                 aria-label={messageDraft.trim().length > 0 ? "Send message" : "Voice messages are coming soon"}
-                disabled={messageSaving || messageDraft.trim().length === 0}
+                disabled={chatDataLoading || messageSaving || messageDraft.trim().length === 0}
               >
                 {messageDraft.trim().length > 0 ? <Send aria-hidden="true" /> : <Mic aria-hidden="true" />}
               </Button>

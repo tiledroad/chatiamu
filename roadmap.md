@@ -18,7 +18,7 @@
 
 ## Chat keyboard behavior and sync
 
-- [ ] Keep the contact header and composer visible when the mobile keyboard opens.
-- [ ] Add account sign-in so chat data can sync securely between devices.
-- [ ] Persist conversations, messages, pins, and sort preference in Lovable Cloud.
-- [ ] Verify keyboard resizing and signed-in persistence paths, then run project checks.
+- [x] Keep the contact header and composer visible when the mobile keyboard opens.
+- [x] Add account sign-in so chat data can sync securely between devices.
+- [x] Persist conversations, messages, pins, and sort preference in Lovable Cloud.
+- [x] Verify keyboard resizing and signed-in persistence paths, then run project checks.
