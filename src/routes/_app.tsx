@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { SyntheticEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import type { Session } from "@supabase/supabase-js";
 import {
@@ -12,6 +13,8 @@ import {
   MapPin,
   MessageCircle,
   RotateCcw,
+  Copy,
+  Search,
   Send,
   SlidersHorizontal,
   UserRound,
@@ -22,13 +25,23 @@ import {
 import { Button } from "@/components/ui/button";
 import { ChatAuthGate } from "@/components/ChatAuthGate";
 import { ChatiamuMark } from "@/components/ChatiamuMark";
+import { IdentityRecoveryDialog } from "@/components/IdentityRecoveryDialog";
+import { IdentitySearchScreen } from "@/components/IdentitySearchScreen";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { UsernameField } from "@/components/UsernameField";
 import { loadChatData, saveChatPin, saveChatSortOrder } from "@/lib/chat-data";
 import type { SavedMessage } from "@/lib/chat-data";
 import { MessagingWorkspace } from "@/components/MessagingWorkspace";
-import { ensureMemberProfile, updateMemberProfile } from "@/lib/messaging";
+import {
+  ensureMemberProfile,
+  updateMemberProfile,
+  updateMemberProfilePhoto,
+  updateUsernameDiscovery,
+} from "@/lib/messaging";
 import type { MemberProfile } from "@/lib/messaging";
+import { createAccountRecoveryCode } from "@/lib/identity.functions";
+import { copyToClipboard } from "@/lib/clipboard";
 import { supabase } from "@/integrations/supabase/client";
 import ashaPortrait from "@/assets/likes-profile-2.jpg";
 import mayaPortrait from "@/assets/likes-profile-1.jpg";
@@ -59,7 +72,6 @@ type Profile = {
 
 type ChatAccount = {
   id: string;
-  email: string | null;
 };
 
 type DecisionHistory = {
@@ -72,7 +84,7 @@ function accountFromSession(session: Session | null): ChatAccount | null {
   if (session === null) {
     return null;
   }
-  return { id: session.user.id, email: session.user.email ?? null };
+  return { id: session.user.id };
 }
 
 const firstProfile: Profile = {
@@ -119,6 +131,7 @@ function Index() {
   const currentPathname = useRouterState({ select: (state) => state.location.pathname });
   const currentSearch = useRouterState({ select: (state) => state.location.searchStr });
   const requestedConversationId = new URLSearchParams(currentSearch).get("chat");
+  const searchOpen = currentPathname === "/search";
   const activeTab: TabKey =
     currentPathname === "/discover"
       ? "discover"
@@ -149,16 +162,21 @@ function Index() {
   const [authReady, setAuthReady] = useState(false);
   const [chatDataLoading, setChatDataLoading] = useState(false);
   const [profileName, setProfileName] = useState("");
+  const [profileUsername, setProfileUsername] = useState("");
   const [profileBio, setProfileBio] = useState("");
   const [memberProfile, setMemberProfile] = useState<MemberProfile | null>(null);
   const [profileIsDiscoverable, setProfileIsDiscoverable] = useState(false);
+  const [profileUsernameSearchEnabled, setProfileUsernameSearchEnabled] = useState(false);
   const [profilePhoto, setProfilePhoto] = useState("");
+  const [profilePhotoFile, setProfilePhotoFile] = useState<File | null>(null);
+  const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
   const [darkMode, setDarkMode] = useState(false);
   const [notice, setNotice] = useState("");
+  const generateRecoveryCode = useServerFn(createAccountRecoveryCode);
 
   useEffect(() => {
     return () => {
-      if (profilePhoto.length > 0) {
+      if (profilePhoto.startsWith("blob:")) {
         URL.revokeObjectURL(profilePhoto);
       }
     };
@@ -199,22 +217,37 @@ function Index() {
   }, []);
 
   const chatAccountId = chatAccount?.id ?? null;
-  const chatAccountEmail = chatAccount?.email ?? null;
 
   useEffect(() => {
     let active = true;
     if (chatAccountId === null) {
       setMemberProfile(null);
+      setProfileUsername("");
+      setProfileUsernameSearchEnabled(false);
       setProfileIsDiscoverable(false);
+      setProfilePhoto("");
+      setProfilePhotoFile(null);
     } else {
       void (async () => {
         try {
-          const profile = await ensureMemberProfile(chatAccountId, chatAccountEmail);
+          const profile = await ensureMemberProfile(chatAccountId);
+          let signedAvatarUrl = "";
+          if (profile.avatar_path !== null) {
+            const avatar = await supabase.storage
+              .from("chatiamu-profile-photos")
+              .createSignedUrl(profile.avatar_path, 3600);
+            if (avatar.error === null) {
+              signedAvatarUrl = avatar.data.signedUrl;
+            }
+          }
           if (active) {
             setMemberProfile(profile);
             setProfileName(profile.display_name);
+            setProfileUsername(profile.username);
             setProfileBio(profile.bio);
             setProfileIsDiscoverable(profile.is_discoverable);
+            setProfileUsernameSearchEnabled(profile.username_search_enabled);
+            setProfilePhoto(signedAvatarUrl);
           }
         } catch {
           if (active) {
@@ -226,7 +259,7 @@ function Index() {
     return () => {
       active = false;
     };
-  }, [chatAccountEmail, chatAccountId]);
+  }, [chatAccountId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -467,18 +500,33 @@ function Index() {
       return;
     }
     try {
-      const current = memberProfile ?? await ensureMemberProfile(chatAccount.id, chatAccount.email);
+      const current = memberProfile ?? await ensureMemberProfile(chatAccount.id);
       const updated = await updateMemberProfile(
         chatAccount.id,
         profileName.trim() || current.display_name,
-        current.username,
+        profileUsername,
         profileBio,
         profileIsDiscoverable,
       );
       setMemberProfile(updated);
       setProfileName(updated.display_name);
+      setProfileUsername(updated.username);
       setProfileBio(updated.bio);
       setProfileIsDiscoverable(updated.is_discoverable);
+      setProfileUsernameSearchEnabled(updated.username_search_enabled);
+      if (profilePhotoFile !== null) {
+        const withPhoto = await updateMemberProfilePhoto(chatAccount.id, profilePhotoFile);
+        setMemberProfile(withPhoto);
+        if (withPhoto.avatar_path !== null) {
+          const avatar = await supabase.storage
+            .from("chatiamu-profile-photos")
+            .createSignedUrl(withPhoto.avatar_path, 3600);
+          if (avatar.error === null) {
+            setProfilePhoto(avatar.data.signedUrl);
+          }
+        }
+        setProfilePhotoFile(null);
+      }
       setNotice("Your member profile was saved.");
     } catch (error) {
       setNotice(error instanceof Error ? error.message : "Your profile could not be saved.");
@@ -490,8 +538,57 @@ function Index() {
     if (imageFile === null || imageFile === undefined) {
       return;
     }
+    if (
+      !["image/jpeg", "image/png", "image/webp", "image/heic"].includes(imageFile.type) ||
+      imageFile.size > 5_000_000
+    ) {
+      setNotice("Choose a JPEG, PNG, WebP, or HEIC photo under 5 MB.");
+      event.currentTarget.value = "";
+      return;
+    }
     setProfilePhoto(URL.createObjectURL(imageFile));
+    setProfilePhotoFile(imageFile);
     event.currentTarget.value = "";
+  }
+
+  async function changeUsernameSearchEnabled(enabled: boolean): Promise<void> {
+    if (chatAccount === null) {
+      return;
+    }
+    const previousValue = profileUsernameSearchEnabled;
+    setProfileUsernameSearchEnabled(enabled);
+    try {
+      const updated = await updateUsernameDiscovery(chatAccount.id, enabled);
+      setMemberProfile(updated);
+      setNotice(
+        enabled
+          ? "People can now find you by username."
+          : "You’re hidden from username searches; your Chatiamu ID remains searchable.",
+      );
+    } catch {
+      setProfileUsernameSearchEnabled(previousValue);
+      setNotice("Your username privacy setting couldn’t be changed.");
+    }
+  }
+
+  async function handleCopyIdentity(value: string, label: string): Promise<void> {
+    const result = await copyToClipboard(value);
+    setNotice(
+      result === "copied"
+        ? `${label} copied successfully.`
+        : result === "manual"
+          ? `Copy the ${label.toLowerCase()} from the prompt.`
+          : "Copy isn’t available on this device.",
+    );
+  }
+
+  async function handleCreateRecoveryCode(): Promise<void> {
+    try {
+      const result = await generateRecoveryCode();
+      setRecoveryCode(result.recoveryCode);
+    } catch {
+      setNotice("A recovery code couldn’t be created. Please try again.");
+    }
   }
 
   function changeTab(tab: TabKey): void {
@@ -501,12 +598,41 @@ function Index() {
 
   return (
     <div className={`chatiamu-shell${darkMode ? " dark" : ""}`}>
-      <SiteHeader onFilters={openFilters} onBoost={openPremium} />
+      <SiteHeader
+        onFilters={openFilters}
+        onBoost={openPremium}
+        showSearch={!searchOpen && activeTab === "meet"}
+        onSearch={() => {
+          setFiltersOpen(false);
+          void navigate({ to: "/search" });
+        }}
+      />
       <main className="main-view">
         <p className={`app-notice${notice.length > 0 ? " is-visible" : ""}`} role="status">
           {notice}
         </p>
-        {activeTab === "meet" ? (
+        {searchOpen ? (
+          authReady ? (
+            chatAccount === null ? (
+              <ChatAuthGate onRecoveryCode={setRecoveryCode} />
+            ) : (
+              <IdentitySearchScreen
+                onBack={() => {
+                  void navigate({ to: "/" });
+                }}
+                onOpenThread={(threadId) => {
+                  openThread(threadId);
+                }}
+              />
+            )
+          ) : (
+            <div className="chat-auth-loading" role="status">
+              <ChatiamuMark animated className="chat-auth-loading-mark" />
+              <span>Checking your account…</span>
+            </div>
+          )
+        ) : null}
+        {!searchOpen && activeTab === "meet" ? (
           <>
             {filtersOpen ? (
               <FiltersPanel
@@ -552,11 +678,10 @@ function Index() {
         {activeTab === "messages" ? (
           authReady ? (
             chatAccount === null ? (
-              <ChatAuthGate />
+              <ChatAuthGate onRecoveryCode={setRecoveryCode} />
             ) : (
               <MessagingWorkspace
                 userId={chatAccount.id}
-                email={chatAccount.email}
                 activeThreadId={activeConversationId}
                 pinnedConversationIds={pinnedConversationIds}
                 sortOrder={conversationSortOrder}
@@ -572,8 +697,10 @@ function Index() {
                 onProfileChange={(profile) => {
                   setMemberProfile(profile);
                   setProfileName(profile.display_name);
+                  setProfileUsername(profile.username);
                   setProfileBio(profile.bio);
                   setProfileIsDiscoverable(profile.is_discoverable);
+                  setProfileUsernameSearchEnabled(profile.username_search_enabled);
                 }}
               />
             )
@@ -594,16 +721,29 @@ function Index() {
           ) : (
             <ProfileScreen
               profileName={profileName}
+              username={profileUsername}
               profileBio={profileBio}
               profilePhoto={profilePhoto}
               chatAccount={chatAccount}
+              memberProfile={memberProfile}
               discoverable={profileIsDiscoverable}
               onDiscoverabilityChange={setProfileIsDiscoverable}
+              usernameSearchEnabled={profileUsernameSearchEnabled}
+              onUsernameSearchChange={(enabled) => {
+                void changeUsernameSearchEnabled(enabled);
+              }}
               darkMode={darkMode}
               onDarkModeChange={setDarkMode}
               onNameChange={setProfileName}
+              onUsernameChange={setProfileUsername}
               onBioChange={setProfileBio}
               onProfilePhotoChange={changeProfilePhoto}
+              onCopyIdentity={(value, label) => {
+                void handleCopyIdentity(value, label);
+              }}
+              onGenerateRecoveryCode={() => {
+                void handleCreateRecoveryCode();
+              }}
               onSave={(event) => { void saveProfile(event); }}
               onPremium={() => {
                 openPremium();
@@ -618,7 +758,6 @@ function Index() {
               onLikes={() => {
                 changeTab("likes");
               }}
-              onNotice={setNotice}
             />
           )
         ) : null}
@@ -629,6 +768,14 @@ function Index() {
         profileName={profileName}
         profilePhoto={profilePhoto}
       />
+      {recoveryCode === null ? null : (
+        <IdentityRecoveryDialog
+          code={recoveryCode}
+          onClose={() => {
+            setRecoveryCode(null);
+          }}
+        />
+      )}
       <Outlet />
     </div>
   );
@@ -637,9 +784,11 @@ function Index() {
 type SiteHeaderProps = {
   onFilters: () => void;
   onBoost: () => void;
+  onSearch: () => void;
+  showSearch: boolean;
 };
 
-function SiteHeader({ onFilters, onBoost }: SiteHeaderProps) {
+function SiteHeader({ onFilters, onBoost, onSearch, showSearch }: SiteHeaderProps) {
   return (
     <header className="app-header">
       <div className="header-inner">
@@ -669,6 +818,18 @@ function SiteHeader({ onFilters, onBoost }: SiteHeaderProps) {
           >
             <SlidersHorizontal />
           </Button>
+          {showSearch ? (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="header-icon"
+              title="Search by username or Chatiamu ID"
+              aria-label="Search by username or Chatiamu ID"
+              onClick={onSearch}
+            >
+              <Search />
+            </Button>
+          ) : null}
         </div>
       </div>
     </header>
@@ -1194,44 +1355,56 @@ function LikesScreen({ view, profiles: shownProfiles, onChangeView, onMessage }:
 
 type ProfileScreenProps = {
   profileName: string;
+  username: string;
   profileBio: string;
   profilePhoto: string;
   chatAccount: ChatAccount | null;
+  memberProfile: MemberProfile | null;
   discoverable: boolean;
   onDiscoverabilityChange: (enabled: boolean) => void;
+  usernameSearchEnabled: boolean;
+  onUsernameSearchChange: (enabled: boolean) => void;
   darkMode: boolean;
   onDarkModeChange: (enabled: boolean) => void;
   onNameChange: (value: string) => void;
+  onUsernameChange: (value: string) => void;
   onBioChange: (value: string) => void;
   onProfilePhotoChange: (event: SyntheticEvent<HTMLInputElement>) => void;
+  onCopyIdentity: (value: string, label: string) => void;
+  onGenerateRecoveryCode: () => void;
   onSave: (event: SyntheticEvent<HTMLFormElement>) => void;
   onPremium: () => void;
   onSignInToSync: () => void;
   onSignOut: () => void;
   onFilters: () => void;
   onLikes: () => void;
-  onNotice: (message: string) => void;
 };
 
 function ProfileScreen({
   profileName,
+  username,
   profileBio,
   profilePhoto,
   chatAccount,
+  memberProfile,
   discoverable,
   onDiscoverabilityChange,
+  usernameSearchEnabled,
+  onUsernameSearchChange,
   darkMode,
   onDarkModeChange,
   onNameChange,
+  onUsernameChange,
   onBioChange,
   onProfilePhotoChange,
+  onCopyIdentity,
+  onGenerateRecoveryCode,
   onSave,
   onPremium,
   onSignInToSync,
   onSignOut,
   onFilters,
   onLikes,
-  onNotice,
 }: ProfileScreenProps) {
   return (
     <section className="content-page profile-page" aria-labelledby="profile-title">
@@ -1270,7 +1443,7 @@ function ProfileScreen({
                 id="profile-photo-input"
                 className="profile-photo-file"
                 type="file"
-                accept="image/*"
+                accept="image/jpeg,image/png,image/webp,image/heic"
                 aria-label="Choose your profile photo"
                 onChange={onProfilePhotoChange}
               />
@@ -1284,6 +1457,53 @@ function ProfileScreen({
               <p>Add a few details to make a connection feel more personal.</p>
             </div>
           </div>
+          {chatAccount !== null && memberProfile !== null ? (
+            <section className="identity-account-card" aria-label="Your CHATIAMU identity">
+              <p className="eyebrow">YOUR IDENTITY</p>
+              <div className="identity-copy-row">
+                <div>
+                  <span>Username</span>
+                  <strong>@{username}</strong>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Copy username"
+                  title="Copy username"
+                  onClick={() => {
+                    onCopyIdentity(username, "Username");
+                  }}
+                >
+                  <Copy aria-hidden="true" />
+                </Button>
+              </div>
+              <div className="identity-copy-row">
+                <div>
+                  <span>Permanent Chatiamu ID</span>
+                  <strong>{memberProfile.chatiamu_id}</strong>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Copy Chatiamu ID"
+                  title="Copy Chatiamu ID"
+                  onClick={() => {
+                    onCopyIdentity(memberProfile.chatiamu_id, "Chatiamu ID");
+                  }}
+                >
+                  <Copy aria-hidden="true" />
+                </Button>
+              </div>
+            </section>
+          ) : null}
+          <UsernameField
+            id="profile-username"
+            label="Username"
+            value={username}
+            currentUsername={memberProfile?.username ?? ""}
+            disabled={chatAccount === null}
+            onChange={onUsernameChange}
+          />
           <div className="profile-field">
             <label htmlFor="profile-name">Name</label>
             <Input
@@ -1359,7 +1579,7 @@ function ProfileScreen({
               <div className="account-sync-copy">
                 <span className="appearance-title">Chat sync</span>
                 <span className="appearance-state">
-                  {chatAccount?.email ?? "Sign in to sync your conversations"}
+                  {chatAccount === null ? "Sign in to sync your conversations" : "Conversations sync across devices"}
                 </span>
               </div>
               <Button
@@ -1370,6 +1590,17 @@ function ProfileScreen({
                 {chatAccount === null ? "Sign in" : "Sign out"}
               </Button>
             </div>
+            {chatAccount === null ? null : (
+              <div className="account-sync-setting recovery-setting">
+                <div className="account-sync-copy">
+                  <span className="appearance-title">Account recovery</span>
+                  <span className="appearance-state">Create a one-time code to reset your password.</span>
+                </div>
+                <Button variant="ghost" className="account-sync-action" onClick={onGenerateRecoveryCode}>
+                  Generate code
+                </Button>
+              </div>
+            )}
             <Button variant="ghost" className="profile-link-row" onClick={onLikes}>
               <Heart aria-hidden="true" />
               <span>People who like you</span>
@@ -1380,17 +1611,21 @@ function ProfileScreen({
               <span>Discovery preferences</span>
               <ChevronRight aria-hidden="true" />
             </Button>
-            <Button
-              variant="ghost"
-              className="profile-link-row"
-              onClick={() => {
-                onNotice("Account privacy settings are not connected in this preview.");
-              }}
-            >
-              <BadgeCheck aria-hidden="true" />
-              <span>Privacy and verification</span>
-              <ChevronRight aria-hidden="true" />
-            </Button>
+            <div className="profile-privacy-block">
+              <p className="eyebrow">PRIVACY &amp; DISCOVERABILITY</p>
+              <div className="member-profile-visibility">
+                <div>
+                  <strong>Allow people to find me by username</strong>
+                  <span>When off, your permanent Chatiamu ID remains searchable.</span>
+                </div>
+                <Switch
+                  checked={usernameSearchEnabled}
+                  disabled={chatAccount === null}
+                  onCheckedChange={onUsernameSearchChange}
+                  aria-label="Allow people to find me by username"
+                />
+              </div>
+            </div>
           </section>
         </div>
       </div>

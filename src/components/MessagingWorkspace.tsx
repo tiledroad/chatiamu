@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, PointerEvent, ReactElement, SyntheticEvent } from "react";
+import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowLeft,
   Check,
@@ -49,7 +50,10 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
+import { UsernameField } from "@/components/UsernameField";
 import { supabase } from "@/integrations/supabase/client";
+import { searchIdentityProfile } from "@/lib/identity.functions";
+import type { IdentityMemberProfile } from "@/lib/identity";
 import {
   attachToMessage,
   canDeleteForEveryone,
@@ -57,13 +61,12 @@ import {
   canUndoWithinFiveSeconds,
   createThreadMessage,
   deleteThreadMessage,
-  discoverMembers,
   editThreadMessage,
   ensureMemberProfile,
   finalizeMessageAttachment,
   getAttachmentBucket,
   getMessageCursor,
-  likeMember,
+  likeMemberByChatiamuId,
   loadMessageById,
   loadMessagingWorkspace,
   loadThreadDraft,
@@ -103,7 +106,6 @@ type DeleteScope = "me" | "everyone";
 
 type MessagingWorkspaceProps = {
   userId: string;
-  email: string | null;
   activeThreadId: string | null;
   pinnedConversationIds: Array<string>;
   sortOrder: "newest" | "oldest";
@@ -388,7 +390,6 @@ function createPrivateChatSubscription(
 
 export function MessagingWorkspace({
   userId,
-  email,
   activeThreadId,
   pinnedConversationIds,
   sortOrder,
@@ -399,6 +400,7 @@ export function MessagingWorkspace({
   onSortOrderChange,
   onProfileChange,
 }: MessagingWorkspaceProps): ReactElement {
+  const searchIdentity = useServerFn(searchIdentityProfile);
   const [snapshot, setSnapshot] = useState<MessagingWorkspaceSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
@@ -408,7 +410,7 @@ export function MessagingWorkspace({
   const [inboxFilter, setInboxFilter] = useState<"all" | "unread">("all");
   const [inboxSearch, setInboxSearch] = useState("");
   const [memberSearch, setMemberSearch] = useState("");
-  const [memberResults, setMemberResults] = useState<Array<MemberProfile>>([]);
+  const [memberResults, setMemberResults] = useState<Array<IdentityMemberProfile>>([]);
   const [memberSearchLoading, setMemberSearchLoading] = useState(false);
   const [messages, setMessages] = useState<Array<RichMessage>>([]);
   const [pendingSendMessages, setPendingSendMessages] = useState<Array<PendingSendMessage>>([]);
@@ -482,7 +484,7 @@ export function MessagingWorkspace({
     setLoading(true);
     void (async () => {
       try {
-        const profile = await ensureMemberProfile(userId, email);
+        const profile = await ensureMemberProfile(userId);
         if (active) {
           setProfileName(profile.display_name);
           setProfileUsername(profile.username);
@@ -506,7 +508,7 @@ export function MessagingWorkspace({
     return () => {
       active = false;
     };
-  }, [email, userId]);
+  }, [userId]);
 
   useEffect(() => {
     messagesRef.current = messages;
@@ -610,14 +612,14 @@ export function MessagingWorkspace({
   useEffect(() => {
     let active = true;
     let timer: number | null = null;
-    if (activeTab === "people" && snapshot !== null) {
+    if (activeTab === "people" && snapshot !== null && memberSearch.trim().length >= 3) {
       setMemberSearchLoading(true);
       timer = window.setTimeout(() => {
         void (async () => {
           try {
-            const members = await discoverMembers(memberSearch, userId);
+            const member = await searchIdentity({ data: { query: memberSearch.trim() } });
             if (active) {
-              setMemberResults(members);
+              setMemberResults(member === null ? [] : [member]);
             }
           } catch {
             if (active) {
@@ -629,7 +631,10 @@ export function MessagingWorkspace({
             }
           }
         })();
-      }, 180);
+      }, 250);
+    } else {
+      setMemberResults([]);
+      setMemberSearchLoading(false);
     }
     return () => {
       active = false;
@@ -637,7 +642,7 @@ export function MessagingWorkspace({
         window.clearTimeout(timer);
       }
     };
-  }, [activeTab, memberSearch, snapshot, userId]);
+  }, [activeTab, memberSearch, searchIdentity, snapshot]);
 
   const threadIdKey = useMemo(
     () => snapshot?.threads.map((thread) => thread.id).toSorted().join("|") ?? "",
@@ -834,19 +839,21 @@ export function MessagingWorkspace({
     }
   }
 
-  async function handleLike(member: MemberProfile): Promise<void> {
+  async function handleLike(member: MemberProfile | IdentityMemberProfile): Promise<void> {
     if (working) {
       return;
     }
     setWorking(true);
     try {
-      const result = await likeMember(member.id);
+      const chatiamuId = "chatiamuId" in member ? member.chatiamuId : member.chatiamu_id;
+      const displayName = "displayName" in member ? member.displayName : member.display_name;
+      const result = await likeMemberByChatiamuId(chatiamuId);
       await refreshWorkspace();
       if (result.matched && result.threadId !== null) {
-        setStatus(`You and ${member.display_name} matched. Say hello whenever you’re ready.`);
+        setStatus(`You and ${displayName} matched. Say hello whenever you’re ready.`);
         onOpenThread(result.threadId);
       } else {
-        setStatus(`Like sent to ${member.display_name}. A match opens chat for both of you.`);
+        setStatus(`Like sent to ${displayName}. A match opens chat for both of you.`);
       }
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "Your like could not be sent.");
@@ -1659,20 +1666,31 @@ export function MessagingWorkspace({
     );
   }
 
-  function renderMember(member: MemberProfile, mode: "discover" | "incoming" | "outgoing"): ReactElement {
-    const thread = orderedThreads.find((item) => item.member.id === member.id);
-    const isOutgoing = outgoingLikeIds.has(member.id);
-    const isMatched = matchedIds.has(member.id);
+  function renderMember(
+    member: MemberProfile | IdentityMemberProfile,
+    mode: "discover" | "incoming" | "outgoing",
+  ): ReactElement {
+    const isIdentityResult = "chatiamuId" in member;
+    const memberKey = isIdentityResult ? member.chatiamuId : member.id;
+    const memberName = isIdentityResult ? member.displayName : member.display_name;
+    const memberUsername = member.username;
+    const memberBio = member.bio;
+    const isOutgoing = isIdentityResult ? member.isLiked : outgoingLikeIds.has(member.id);
+    const isMatched = isIdentityResult ? member.isMatched : matchedIds.has(member.id);
+    const existingThread = isIdentityResult
+      ? undefined
+      : orderedThreads.find((item) => item.member.id === member.id);
+    const matchedThreadId = isIdentityResult ? member.matchThreadId : existingThread?.id ?? null;
     return (
-      <div className="member-result-row" key={member.id}>
-        <MemberAvatar name={member.display_name} />
+      <div className="member-result-row" key={memberKey}>
+        <MemberAvatar name={memberName} />
         <div className="member-result-copy">
-          <strong>{member.display_name}</strong>
-          <span>@{member.username}</span>
-          {member.bio.length > 0 ? <p>{member.bio}</p> : null}
+          <strong>{memberName}</strong>
+          <span>{memberUsername === null ? "Username private" : `@${memberUsername}`}</span>
+          {memberBio.length > 0 ? <p>{memberBio}</p> : null}
         </div>
-        {isMatched && thread !== undefined ? (
-          <Button variant="brand" size="sm" onClick={() => { onOpenThread(thread.id); }}>
+        {isMatched && matchedThreadId !== null ? (
+          <Button variant="brand" size="sm" onClick={() => { onOpenThread(matchedThreadId); }}>
             Open chat
           </Button>
         ) : mode === "incoming" ? (
@@ -1681,6 +1699,8 @@ export function MessagingWorkspace({
           </Button>
         ) : mode === "outgoing" || isOutgoing ? (
           <span className="member-like-state">Liked</span>
+        ) : isIdentityResult && !member.canLike ? (
+          <span className="member-like-state">Not accepting likes</span>
         ) : (
           <Button variant="brand" size="sm" disabled={working} onClick={() => { void handleLike(member); }}>
             <Heart aria-hidden="true" /> Like
@@ -1886,7 +1906,7 @@ export function MessagingWorkspace({
                   className="inbox-search-input"
                   value={memberSearch}
                   onChange={(event) => { setMemberSearch(event.currentTarget.value); }}
-                  placeholder="Search members"
+                  placeholder="Exact username or Chatiamu ID"
                   aria-label="Search members"
                 />
                 {memberSearch.length > 0 ? (
@@ -1903,8 +1923,12 @@ export function MessagingWorkspace({
                 ) : (
                   <div className="conversation-empty" role="status">
                     <Search aria-hidden="true" />
-                    <p>No members found</p>
-                    <span>Try a different name or username.</span>
+                    <p>{memberSearch.trim().length < 3 ? "Search a complete identity" : "No user found"}</p>
+                    <span>
+                      {memberSearch.trim().length < 3
+                        ? "Enter an exact username or Chatiamu ID."
+                        : "Check the username or Chatiamu ID and try again."}
+                    </span>
                   </div>
                 )}
               </div>
@@ -2251,8 +2275,14 @@ export function MessagingWorkspace({
           <form className="member-profile-form" onSubmit={(event) => { void handleProfileSave(event); }}>
             <label htmlFor="member-display-name">Display name</label>
             <Input id="member-display-name" value={profileName} maxLength={64} onChange={(event) => { setProfileName(event.currentTarget.value); }} />
-            <label htmlFor="member-username">Username</label>
-            <Input id="member-username" value={profileUsername} maxLength={24} onChange={(event) => { setProfileUsername(event.currentTarget.value.toLowerCase().replaceAll(/[^a-z0-9_]/gu, "")); }} />
+            <UsernameField
+              id="member-username"
+              label="Username"
+              value={profileUsername}
+              currentUsername={snapshot?.profile.username ?? ""}
+              disabled={working}
+              onChange={setProfileUsername}
+            />
             <label htmlFor="member-bio">About you</label>
             <Input id="member-bio" value={profileBio} maxLength={180} onChange={(event) => { setProfileBio(event.currentTarget.value); }} />
             <div className="member-profile-visibility">

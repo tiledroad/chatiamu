@@ -54,7 +54,7 @@
 
 ## Username identity and private search
 
-- [ ] Add unique usernames, permanent Chatiamu IDs, independent username discoverability, and persistent profile photos without replacing existing profile or chat records.
-- [ ] Replace the sign-in screen with username/password registration and login, plus one-time recovery codes for password resets.
-- [ ] Add exact username/ID search from Meet, a real member profile view, and server-enforced search privacy and rate limits.
-- [ ] Verify registration, username rules, stable IDs, recovery, both search modes, privacy changes, and responsive navigation; run project checks.
+- [x] Add unique usernames, permanent Chatiamu IDs, independent username discoverability, and persistent profile photos without replacing existing profile or chat records.
+- [x] Replace the sign-in screen with username/password registration and login, plus one-time recovery codes for password resets.
+- [x] Add exact username/ID search from Meet, a real member profile view, and server-enforced search privacy and rate limits.
+- [x] Verify registration, username rules, stable IDs, recovery, both search modes, privacy changes, and responsive navigation; run project checks.

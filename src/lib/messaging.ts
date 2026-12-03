@@ -3,6 +3,7 @@ import type { Database, Tables } from "@/integrations/supabase/types";
 import { compareConversationOrder } from "@/lib/chat-data";
 
 const CHAT_MEDIA_BUCKET = "chatiamu-chat-media";
+const PROFILE_PHOTO_BUCKET = "chatiamu-profile-photos";
 const MESSAGE_COLUMNS =
   "id, user_id, conversation_id, thread_id, body, created_at, message_type, edited_at, reply_to_message_id, forwarded_from_name, forwarded_from_sent_at, delivery_status, delivered_at, read_at, deleted_for_everyone_at, delete_undo_until, deleted_by";
 
@@ -128,7 +129,7 @@ function errorMessage(error: { message: string } | null, fallback: string): stri
   return error.message;
 }
 
-export async function ensureMemberProfile(userId: string, email: string | null): Promise<MemberProfile> {
+export async function ensureMemberProfile(userId: string): Promise<MemberProfile> {
   const existing = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
   if (existing.error !== null) {
     throw new Error("Your member profile could not be loaded.");
@@ -137,8 +138,7 @@ export async function ensureMemberProfile(userId: string, email: string | null):
     return existing.data;
   }
 
-  const suggestedName = email?.split("@")[0]?.trim() ?? "CHATIAMU member";
-  const displayName = suggestedName.slice(0, 64) || "CHATIAMU member";
+  const displayName = "CHATIAMU member";
   const username = `member_${userId.replaceAll("-", "").slice(0, 12)}`;
   const created = await supabase
     .from("profiles")
@@ -176,28 +176,67 @@ export async function updateMemberProfile(
     .select("*")
     .single();
   if (result.error !== null) {
+    if (result.error.message.includes("30 days")) {
+      throw new Error("Usernames can only be changed once every 30 days.");
+    }
     throw new Error("Your profile could not be saved. Check that your username is available.");
   }
   return result.data;
 }
 
-export async function searchMembers(query: string, userId: string): Promise<Array<MemberProfile>> {
-  const cleanQuery = query.trim().replaceAll(/[^a-zA-Z0-9_ -]/gu, "");
-  let request = supabase
+export async function updateUsernameDiscovery(
+  userId: string,
+  enabled: boolean,
+): Promise<MemberProfile> {
+  const result = await supabase
     .from("profiles")
+    .update({ username_search_enabled: enabled, updated_at: new Date().toISOString() })
+    .eq("id", userId)
     .select("*")
-    .eq("is_discoverable", true)
-    .neq("id", userId)
-    .order("created_at", { ascending: false })
-    .limit(40);
-  if (cleanQuery.length > 0) {
-    request = request.or(
-      `username.ilike.%${cleanQuery}%,display_name.ilike.%${cleanQuery}%`,
-    );
-  }
-  const result = await request;
+    .single();
   if (result.error !== null) {
-    throw new Error("Member search is unavailable right now.");
+    throw new Error("Your username privacy setting couldn’t be saved.");
+  }
+  return result.data;
+}
+
+export async function updateMemberProfilePhoto(userId: string, file: File): Promise<MemberProfile> {
+  const acceptedTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/heic"]);
+  if (!acceptedTypes.has(file.type) || file.size === 0 || file.size > 5 * 1024 * 1024) {
+    throw new Error("Choose a JPEG, PNG, WebP, or HEIC photo under 5 MB.");
+  }
+
+  const current = await supabase
+    .from("profiles")
+    .select("avatar_path")
+    .eq("id", userId)
+    .maybeSingle();
+  if (current.error !== null || current.data === null) {
+    throw new Error("Your profile photo couldn’t be updated.");
+  }
+
+  const previousPath = current.data.avatar_path;
+  const path = `avatars/${crypto.randomUUID()}`;
+  const uploaded = await supabase.storage.from(PROFILE_PHOTO_BUCKET).upload(path, file, {
+    cacheControl: "0",
+    contentType: file.type,
+    upsert: true,
+  });
+  if (uploaded.error !== null) {
+    throw new Error("Your profile photo couldn’t be uploaded. Please try again.");
+  }
+
+  const result = await supabase
+    .from("profiles")
+    .update({ avatar_path: path, updated_at: new Date().toISOString() })
+    .eq("id", userId)
+    .select("*")
+    .single();
+  if (result.error !== null) {
+    throw new Error("Your profile photo couldn’t be saved.");
+  }
+  if (previousPath !== null && previousPath !== path) {
+    await supabase.storage.from(PROFILE_PHOTO_BUCKET).remove([previousPath]);
   }
   return result.data;
 }
@@ -657,8 +696,12 @@ export async function markThreadRead(threadId: string): Promise<void> {
   }
 }
 
-export async function likeMember(targetUserId: string): Promise<{ matched: boolean; threadId: string | null }> {
-  const result = await supabase.rpc("chat_like_member", { _target_user_id: targetUserId });
+export async function likeMemberByChatiamuId(
+  targetChatiamuId: string,
+): Promise<{ matched: boolean; threadId: string | null }> {
+  const result = await supabase.rpc("identity_like_member", {
+    _target_chatiamu_id: targetChatiamuId,
+  });
   if (result.error !== null) {
     throw new Error(errorMessage(result.error, "Your like could not be sent."));
   }
@@ -721,10 +764,6 @@ export async function setInboxSortOrder(userId: string, sortOrder: "newest" | "o
   if (result.error !== null) {
     throw new Error("Your inbox order could not be saved.");
   }
-}
-
-export function discoverMembers(query: string, userId: string): Promise<Array<MemberProfile>> {
-  return searchMembers(query, userId);
 }
 
 export function getAttachmentBucket(): string {

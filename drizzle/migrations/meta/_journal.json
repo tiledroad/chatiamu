@@ -71,6 +71,20 @@
       "when": 1796313149560,
       "tag": "0009_refine_identity_lookup_contract",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796313937522,
+      "tag": "0010_hide_profile_photo_owner_paths",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796313979625,
+      "tag": "0011_tighten_identity_lookup_limits",
+      "breakpoints": true
     }
   ]
 }

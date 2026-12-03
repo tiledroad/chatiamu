@@ -65,3 +65,4 @@ them unused.
 - Keep logo rendering and motion in a shared mark component and show the launch splash from the root shell, so branding and startup behavior stay consistent across sections.
 - Keep real one-to-one chat membership and match eligibility in shared conversation data, preserve legacy owner-only messages because they have no safe recipient mapping, and authorize every shared mutation in the database; separate personal/shared pins and deletes, and allow Delete for Everyone only for the sender to protect message ownership.
 - Coalesce real-time invalidations without dropping active-thread refresh intent when user and conversation events arrive together, so open chats stay synchronized.
+- Keep username sign-in, identity lookup, and recovery in dedicated server functions with database-enforced privacy and rate limits, so sensitive member data never enters public screens.
