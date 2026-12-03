@@ -51,3 +51,10 @@
 - [x] Add secure message operations, reactions, replies, independent forwarding, separate pins, deletion undo, search, drafts, media, and private real-time updates.
 - [x] Build the mobile/desktop interaction surfaces from the recording while preserving CHATIAMU styling.
 - [x] Test ownership, 48-hour edits, separate pin/delete scopes, five-second undo, two-account sync, refresh, media, and responsive use; run project checks.
+
+## Username identity and private search
+
+- [ ] Add unique usernames, permanent Chatiamu IDs, independent username discoverability, and persistent profile photos without replacing existing profile or chat records.
+- [ ] Replace the sign-in screen with username/password registration and login, plus one-time recovery codes for password resets.
+- [ ] Add exact username/ID search from Meet, a real member profile view, and server-enforced search privacy and rate limits.
+- [ ] Verify registration, username rules, stable IDs, recovery, both search modes, privacy changes, and responsive navigation; run project checks.
