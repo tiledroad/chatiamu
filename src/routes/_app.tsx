@@ -1,29 +1,20 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { SyntheticEvent } from "react";
 import { createFileRoute, Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import type { Session } from "@supabase/supabase-js";
 import {
   ArrowLeft,
   BadgeCheck,
-  Camera,
-  CheckCheck,
   ChevronRight,
   Compass,
   Crown,
   Heart,
-  ListFilter,
   MapPin,
-  Mic,
   MessageCircle,
-  Pin,
-  Phone,
-  Plus,
   RotateCcw,
-  Search,
   Send,
   SlidersHorizontal,
   UserRound,
-  Video,
   X,
   Zap,
 } from "lucide-react";
@@ -33,24 +24,12 @@ import { ChatAuthGate } from "@/components/ChatAuthGate";
 import { ChatiamuMark } from "@/components/ChatiamuMark";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import {
-  compareConversationOrder,
-  ensureChatConversation,
-  loadChatData,
-  saveChatMessage,
-  saveChatPin,
-  saveChatSortOrder,
-} from "@/lib/chat-data";
-import type { SavedConversation, SavedMessage } from "@/lib/chat-data";
+import { loadChatData, saveChatPin, saveChatSortOrder } from "@/lib/chat-data";
+import type { SavedMessage } from "@/lib/chat-data";
+import { MessagingWorkspace } from "@/components/MessagingWorkspace";
+import { ensureMemberProfile, updateMemberProfile } from "@/lib/messaging";
+import type { MemberProfile } from "@/lib/messaging";
 import { supabase } from "@/integrations/supabase/client";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import ashaPortrait from "@/assets/likes-profile-2.jpg";
 import mayaPortrait from "@/assets/likes-profile-1.jpg";
 import renPortrait from "@/assets/featured-profile.jpg";
@@ -81,15 +60,6 @@ type Profile = {
 type ChatAccount = {
   id: string;
   email: string | null;
-};
-
-type Conversation = {
-  id: string;
-  name: string;
-  photo: string;
-  preview: string;
-  time: string;
-  unread: boolean;
 };
 
 type DecisionHistory = {
@@ -140,33 +110,6 @@ const profiles: Array<Profile> = [
   },
 ];
 
-const conversations: Array<Conversation> = [
-  {
-    id: "ren",
-    name: "Ren",
-    photo: renPortrait,
-    preview: "It’s nice to meet you.",
-    time: "Now",
-    unread: false,
-  },
-  {
-    id: "maya",
-    name: "Maya",
-    photo: mayaPortrait,
-    preview: "I found a new little gallery you might like.",
-    time: "12m",
-    unread: true,
-  },
-  {
-    id: "asha",
-    name: "Asha",
-    photo: ashaPortrait,
-    preview: "That riverside walk sounds perfect.",
-    time: "Yesterday",
-    unread: false,
-  },
-];
-
 export const Route = createFileRoute("/_app")({
   component: Index,
 });
@@ -199,17 +142,16 @@ function Index() {
   const [lastDecision, setLastDecision] = useState<DecisionHistory | null>(null);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
   const [pinnedConversationIds, setPinnedConversationIds] = useState<Array<string>>([]);
-  const [savedConversations, setSavedConversations] = useState<Array<SavedConversation>>([]);
   const [conversationSortOrder, setConversationSortOrder] =
     useState<ConversationSortOrder>("newest");
-  const [messageDraft, setMessageDraft] = useState("");
   const [sentMessages, setSentMessages] = useState<Array<SavedMessage>>([]);
   const [chatAccount, setChatAccount] = useState<ChatAccount | null>(null);
   const [authReady, setAuthReady] = useState(false);
   const [chatDataLoading, setChatDataLoading] = useState(false);
-  const [messageSaving, setMessageSaving] = useState(false);
   const [profileName, setProfileName] = useState("");
   const [profileBio, setProfileBio] = useState("");
+  const [memberProfile, setMemberProfile] = useState<MemberProfile | null>(null);
+  const [profileIsDiscoverable, setProfileIsDiscoverable] = useState(false);
   const [profilePhoto, setProfilePhoto] = useState("");
   const [darkMode, setDarkMode] = useState(false);
   const [notice, setNotice] = useState("");
@@ -223,11 +165,11 @@ function Index() {
   }, [profilePhoto]);
 
   useEffect(() => {
-    const isKnownConversation =
+    const isMessageThread =
       requestedConversationId !== null &&
-      conversations.some((conversation) => conversation.id === requestedConversationId);
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(requestedConversationId);
     setActiveConversationId(
-      currentPathname === "/messages" && isKnownConversation ? requestedConversationId : null,
+      currentPathname === "/messages" && isMessageThread ? requestedConversationId : null,
     );
   }, [currentPathname, requestedConversationId]);
 
@@ -257,11 +199,38 @@ function Index() {
   }, []);
 
   const chatAccountId = chatAccount?.id ?? null;
+  const chatAccountEmail = chatAccount?.email ?? null;
+
+  useEffect(() => {
+    let active = true;
+    if (chatAccountId === null) {
+      setMemberProfile(null);
+      setProfileIsDiscoverable(false);
+    } else {
+      void (async () => {
+        try {
+          const profile = await ensureMemberProfile(chatAccountId, chatAccountEmail);
+          if (active) {
+            setMemberProfile(profile);
+            setProfileName(profile.display_name);
+            setProfileBio(profile.bio);
+            setProfileIsDiscoverable(profile.is_discoverable);
+          }
+        } catch {
+          if (active) {
+            setNotice("Your member profile could not be loaded.");
+          }
+        }
+      })();
+    }
+    return () => {
+      active = false;
+    };
+  }, [chatAccountEmail, chatAccountId]);
 
   useEffect(() => {
     let cancelled = false;
     if (chatAccountId === null) {
-      setSavedConversations([]);
       setPinnedConversationIds([]);
       setConversationSortOrder("newest");
       setSentMessages([]);
@@ -271,7 +240,6 @@ function Index() {
       void loadChatData()
         .then((snapshot) => {
           if (!cancelled) {
-            setSavedConversations(snapshot.conversations);
             setPinnedConversationIds(
               snapshot.conversations
                 .filter((conversation) => conversation.isPinned)
@@ -300,44 +268,6 @@ function Index() {
     };
   }, [chatAccountId]);
 
-  useEffect(() => {
-    let cancelled = false;
-    if (chatDataLoading || chatAccountId === null || activeConversationId === null) {
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    if (chatAccountId !== null && activeConversationId !== null) {
-      void ensureChatConversation(activeConversationId)
-        .then(() => {
-          if (!cancelled) {
-            setSavedConversations((current) => {
-              if (current.some((conversation) => conversation.id === activeConversationId)) {
-                return current;
-              }
-              return [
-                {
-                  id: activeConversationId,
-                  isPinned: pinnedConversationIds.includes(activeConversationId),
-                  lastMessageAt: new Date().toISOString(),
-                },
-                ...current,
-              ];
-            });
-          }
-          return null;
-        })
-        .catch(() => {
-          if (!cancelled) {
-            setNotice("Your conversation could not be saved. Please try again.");
-          }
-        });
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [activeConversationId, chatAccountId, chatDataLoading, pinnedConversationIds]);
 
   useEffect(() => {
     const visualViewport = window.visualViewport;
@@ -386,9 +316,6 @@ function Index() {
     likesView === "sent"
       ? profiles.filter((profile) => likedIds.includes(profile.id))
       : incomingProfiles;
-  const activeConversation =
-    conversations.find((conversation) => conversation.id === activeConversationId) ?? null;
-
   function navigateToTab(tab: TabKey): void {
     if (currentPathname !== routeByTab[tab]) {
       void navigate({ to: routeByTab[tab] });
@@ -446,10 +373,25 @@ function Index() {
     setNotice("Preferences updated for this visit.");
   }
 
-  function openConversation(conversationId: string): void {
-    setActiveConversationId(conversationId);
-    void navigate({ to: "/messages", search: { chat: conversationId } });
+  const openThread = useCallback((threadId: string | null): void => {
+    if (threadId === null) {
+      setActiveConversationId(null);
+      void navigate({ to: "/messages", search: {}, replace: true });
+      return;
+    }
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(threadId)) {
+      setActiveConversationId(null);
+      void navigate({ to: "/messages", search: {}, replace: true });
+      setNotice("A mutual match is needed before you can chat.");
+      return;
+    }
+    setActiveConversationId(threadId);
+    void navigate({ to: "/messages", search: { chat: threadId } });
     setNotice("");
+  }, [navigate]);
+
+  function openConversation(conversationId: string): void {
+    openThread(conversationId);
   }
 
   async function togglePinnedConversation(conversationId: string): Promise<void> {
@@ -465,24 +407,7 @@ function Index() {
 
     try {
       await saveChatPin(conversationId, !wasPinned);
-      setSavedConversations((current) => {
-        const existing = current.find((conversation) => conversation.id === conversationId);
-        if (existing !== undefined) {
-          return current.map((conversation) =>
-            conversation.id === conversationId
-              ? { ...conversation, isPinned: !wasPinned }
-              : conversation,
-          );
-        }
-        return [
-          {
-            id: conversationId,
-            isPinned: !wasPinned,
-            lastMessageAt: new Date().toISOString(),
-          },
-          ...current,
-        ];
-      });
+
     } catch {
       setPinnedConversationIds(previousPinnedIds);
       setNotice("Your pin change could not be saved. Please try again.");
@@ -522,43 +447,6 @@ function Index() {
     }
   }
 
-  async function sendMessage(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
-    const text = messageDraft.trim();
-    if (text.length === 0 || activeConversationId === null || chatAccountId === null) {
-      return;
-    }
-    setMessageSaving(true);
-    try {
-      const savedMessage = await saveChatMessage(activeConversationId, text);
-      setSentMessages((current) => [...current, savedMessage]);
-      setSavedConversations((current) => {
-        const existing = current.find((conversation) => conversation.id === activeConversationId);
-        if (existing !== undefined) {
-          return current.map((conversation) =>
-            conversation.id === activeConversationId
-              ? { ...conversation, lastMessageAt: savedMessage.createdAt }
-              : conversation,
-          );
-        }
-        return [
-          {
-            id: activeConversationId,
-            isPinned: pinnedConversationIds.includes(activeConversationId),
-            lastMessageAt: savedMessage.createdAt,
-          },
-          ...current,
-        ];
-      });
-      setMessageDraft("");
-      setNotice("");
-    } catch {
-      setNotice("Your message could not be saved. Please try again.");
-    } finally {
-      setMessageSaving(false);
-    }
-  }
-
   async function signOut(): Promise<void> {
     try {
       const { error } = await supabase.auth.signOut();
@@ -572,9 +460,29 @@ function Index() {
     }
   }
 
-  function saveProfile(event: SyntheticEvent<HTMLFormElement>): void {
+  async function saveProfile(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault();
-    setNotice("Profile updated for this visit.");
+    if (chatAccount === null) {
+      setNotice("Sign in to save a member profile.");
+      return;
+    }
+    try {
+      const current = memberProfile ?? await ensureMemberProfile(chatAccount.id, chatAccount.email);
+      const updated = await updateMemberProfile(
+        chatAccount.id,
+        profileName.trim() || current.display_name,
+        current.username,
+        profileBio,
+        profileIsDiscoverable,
+      );
+      setMemberProfile(updated);
+      setProfileName(updated.display_name);
+      setProfileBio(updated.bio);
+      setProfileIsDiscoverable(updated.is_discoverable);
+      setNotice("Your member profile was saved.");
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : "Your profile could not be saved.");
+    }
   }
 
   function changeProfilePhoto(event: SyntheticEvent<HTMLInputElement>): void {
@@ -646,35 +554,26 @@ function Index() {
             chatAccount === null ? (
               <ChatAuthGate />
             ) : (
-              <InboxScreen
-                activeConversation={activeConversation}
-                activeConversationId={activeConversationId}
-                newLikes={incomingProfiles}
+              <MessagingWorkspace
+                userId={chatAccount.id}
+                email={chatAccount.email}
+                activeThreadId={activeConversationId}
                 pinnedConversationIds={pinnedConversationIds}
-                savedConversations={savedConversations}
                 sortOrder={conversationSortOrder}
-                sentMessages={sentMessages}
-                messageDraft={messageDraft}
-                chatDataLoading={chatDataLoading}
-                messageSaving={messageSaving}
-                onOpenLikes={() => {
-                  setLikesView("received");
-                  changeTab("likes");
-                }}
-                onOpen={openConversation}
-                onTogglePin={(conversationId) => {
-                  void togglePinnedConversation(conversationId);
+                legacyMessages={sentMessages}
+                legacyLoading={chatDataLoading}
+                onOpenThread={openThread}
+                onToggleConversationPin={(threadId) => {
+                  void togglePinnedConversation(threadId);
                 }}
                 onSortOrderChange={(sortOrder) => {
                   void changeConversationSortOrder(sortOrder);
                 }}
-                onBack={() => {
-                  setActiveConversationId(null);
-                  void navigate({ to: "/messages", search: {}, replace: true });
-                }}
-                onDraftChange={setMessageDraft}
-                onSend={(event) => {
-                  void sendMessage(event);
+                onProfileChange={(profile) => {
+                  setMemberProfile(profile);
+                  setProfileName(profile.display_name);
+                  setProfileBio(profile.bio);
+                  setProfileIsDiscoverable(profile.is_discoverable);
                 }}
               />
             )
@@ -698,12 +597,14 @@ function Index() {
               profileBio={profileBio}
               profilePhoto={profilePhoto}
               chatAccount={chatAccount}
+              discoverable={profileIsDiscoverable}
+              onDiscoverabilityChange={setProfileIsDiscoverable}
               darkMode={darkMode}
               onDarkModeChange={setDarkMode}
               onNameChange={setProfileName}
               onBioChange={setProfileBio}
               onProfilePhotoChange={changeProfilePhoto}
-              onSave={saveProfile}
+              onSave={(event) => { void saveProfile(event); }}
               onPremium={() => {
                 openPremium();
               }}
@@ -1291,463 +1192,13 @@ function LikesScreen({ view, profiles: shownProfiles, onChangeView, onMessage }:
   );
 }
 
-type InboxScreenProps = {
-  activeConversation: Conversation | null;
-  activeConversationId: string | null;
-  newLikes: Array<Profile>;
-  pinnedConversationIds: Array<string>;
-  savedConversations: Array<SavedConversation>;
-  sortOrder: ConversationSortOrder;
-  sentMessages: Array<SavedMessage>;
-  messageDraft: string;
-  chatDataLoading: boolean;
-  messageSaving: boolean;
-  onOpenLikes: () => void;
-  onOpen: (conversationId: string) => void;
-  onTogglePin: (conversationId: string) => void;
-  onSortOrderChange: (sortOrder: ConversationSortOrder) => void;
-  onBack: () => void;
-  onDraftChange: (value: string) => void;
-  onSend: (event: SyntheticEvent<HTMLFormElement>) => void;
-};
-
-function InboxScreen({
-  activeConversation,
-  activeConversationId,
-  newLikes,
-  pinnedConversationIds,
-  savedConversations,
-  sortOrder,
-  sentMessages,
-  messageDraft,
-  chatDataLoading,
-  messageSaving,
-  onOpenLikes,
-  onOpen,
-  onTogglePin,
-  onSortOrderChange,
-  onBack,
-  onDraftChange,
-  onSend,
-}: InboxScreenProps) {
-  const [searchQuery, setSearchQuery] = useState("");
-  const [inboxFilter, setInboxFilter] = useState<"all" | "unread">("all");
-  const transcriptRef = useRef<HTMLDivElement | null>(null);
-  const messagesForConversation =
-    activeConversation === null
-      ? []
-      : sentMessages.filter((message) => message.conversationId === activeConversation.id);
-
-  useEffect(() => {
-    const transcript = transcriptRef.current;
-    if (transcript !== null) {
-      transcript.scrollTop = transcript.scrollHeight;
-    }
-  }, [activeConversationId, chatDataLoading, messagesForConversation.length]);
-
-  const filteredConversations = conversations
-    .flatMap((conversation, originalPosition) => {
-      const matchesSearch = `${conversation.name} ${conversation.preview}`
-        .toLowerCase()
-        .includes(searchQuery.trim().toLowerCase());
-      const matchesFilter = inboxFilter === "all" || conversation.unread;
-      if (matchesSearch && matchesFilter) {
-        return [{ conversation, originalPosition }];
-      }
-      return [];
-    })
-    .toSorted((first, second) => {
-      const firstSavedConversation = savedConversations.find(
-        (conversation) => conversation.id === first.conversation.id,
-      );
-      const secondSavedConversation = savedConversations.find(
-        (conversation) => conversation.id === second.conversation.id,
-      );
-      return compareConversationOrder(
-        {
-          isPinned: pinnedConversationIds.includes(first.conversation.id),
-          lastMessageAt: firstSavedConversation?.lastMessageAt ?? null,
-          fallbackOrder: first.originalPosition,
-        },
-        {
-          isPinned: pinnedConversationIds.includes(second.conversation.id),
-          lastMessageAt: secondSavedConversation?.lastMessageAt ?? null,
-          fallbackOrder: second.originalPosition,
-        },
-        sortOrder,
-      );
-    })
-    .map(({ conversation }) => conversation);
-
-  return (
-    <section
-      className="content-page inbox-page"
-      aria-labelledby="messages-title"
-      aria-busy={chatDataLoading}
-    >
-      <div className="inbox-layout">
-        <div
-          className={`conversation-column${activeConversation === null ? "" : " is-hidden-mobile"}`}
-        >
-          <div className="inbox-overview">
-            <div className="screen-heading inbox-screen-heading">
-              <div>
-                <p className="eyebrow">IN GOOD COMPANY</p>
-                <h1 id="messages-title">Messages</h1>
-              </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={`header-icon inbox-filter-button${sortOrder === "oldest" ? " is-active" : ""}`}
-                    title="Filter chats by last message"
-                    aria-label="Filter chats by last message"
-                    disabled={chatDataLoading}
-                  >
-                    <ListFilter aria-hidden="true" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="inbox-sort-menu">
-                  <DropdownMenuLabel>Order by last message</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup
-                    value={sortOrder}
-                    onValueChange={(value) => {
-                      if (value === "newest" || value === "oldest") {
-                        onSortOrderChange(value);
-                      }
-                    }}
-                  >
-                    <DropdownMenuRadioItem value="newest">
-                      Newest messages first
-                    </DropdownMenuRadioItem>
-                    <DropdownMenuRadioItem value="oldest">
-                      Oldest messages first
-                    </DropdownMenuRadioItem>
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            <p className="screen-subtitle inbox-subtitle">Keep a good conversation going.</p>
-            <div className="inbox-tabs" role="tablist" aria-label="Conversation filter">
-              <Button
-                variant="ghost"
-                role="tab"
-                aria-selected={inboxFilter === "all"}
-                className={`inbox-tab${inboxFilter === "all" ? " is-active" : ""}`}
-                onClick={() => {
-                  setInboxFilter("all");
-                }}
-              >
-                All chats
-              </Button>
-              <Button
-                variant="ghost"
-                role="tab"
-                aria-selected={inboxFilter === "unread"}
-                className={`inbox-tab${inboxFilter === "unread" ? " is-active" : ""}`}
-                onClick={() => {
-                  setInboxFilter("unread");
-                }}
-              >
-                Unread
-                <span className="inbox-tab-count">
-                  {conversations.filter((conversation) => conversation.unread).length}
-                </span>
-              </Button>
-            </div>
-            <div className="inbox-search">
-              <Search aria-hidden="true" />
-              <Input
-                className="inbox-search-input"
-                type="text"
-                value={searchQuery}
-                onChange={(event) => {
-                  setSearchQuery(event.currentTarget.value);
-                }}
-                placeholder="Search conversations"
-                aria-label="Search conversations"
-              />
-              {searchQuery.length > 0 ? (
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="inbox-search-clear"
-                  aria-label="Clear search"
-                  onClick={() => {
-                    setSearchQuery("");
-                  }}
-                >
-                  <X aria-hidden="true" />
-                </Button>
-              ) : null}
-            </div>
-            {newLikes.length > 0 ? (
-              <Button variant="ghost" className="inbox-likes-callout" onClick={onOpenLikes}>
-                <span className="inbox-likes-avatars" aria-hidden="true">
-                  {newLikes.slice(0, 2).map((profile) => (
-                    <img
-                      key={profile.id}
-                      src={profile.photo}
-                      alt=""
-                      loading="lazy"
-                      decoding="async"
-                    />
-                  ))}
-                </span>
-                <span className="inbox-likes-copy">
-                  <span className="inbox-highlight-label">A little attention</span>
-                  <span className="inbox-likes-title">
-                    {newLikes.length} {newLikes.length === 1 ? "person likes" : "people like"} you
-                  </span>
-                  <span className="inbox-likes-note">Take a look at your likes</span>
-                </span>
-                <span className="inbox-likes-action">
-                  View <ChevronRight aria-hidden="true" />
-                </span>
-              </Button>
-            ) : null}
-          </div>
-          <div className="inbox-list-heading">
-            <h2>Recent conversations</h2>
-            <span>{filteredConversations.length}</span>
-          </div>
-          {chatDataLoading ? (
-            <div className="chat-sync-status" role="status">
-              <ChatiamuMark animated className="chat-sync-loading-mark" />
-              <span>Loading your saved chats…</span>
-            </div>
-          ) : null}
-          <div className="conversation-list" aria-label="Recent conversations">
-            {filteredConversations.length > 0 ? (
-              filteredConversations.map((conversation) => {
-                const isPinned = pinnedConversationIds.includes(conversation.id);
-                const latestMessage = sentMessages
-                  .filter((message) => message.conversationId === conversation.id)
-                  .toSorted((first, second) => first.createdAt.localeCompare(second.createdAt))
-                  .at(-1);
-                const preview = latestMessage?.text ?? conversation.preview;
-                const time =
-                  latestMessage === undefined
-                    ? conversation.time
-                    : new Date(latestMessage.createdAt).toLocaleTimeString([], {
-                        hour: "numeric",
-                        minute: "2-digit",
-                      });
-                return (
-                  <div
-                    className={`conversation-row${activeConversationId === conversation.id ? " is-selected" : ""}${conversation.unread ? " is-unread" : ""}${isPinned ? " is-pinned" : ""}`}
-                    key={conversation.id}
-                  >
-                    <Button
-                      variant="ghost"
-                      className="conversation-open"
-                      aria-pressed={activeConversationId === conversation.id}
-                      onClick={() => {
-                        onOpen(conversation.id);
-                      }}
-                    >
-                      <img src={conversation.photo} alt="" loading="lazy" decoding="async" />
-                      <span className="conversation-copy">
-                        <span className="conversation-title">
-                          {conversation.name}
-                          {isPinned ? (
-                            <Pin className="conversation-pin-indicator" aria-label="Pinned" />
-                          ) : null}
-                          {conversation.unread ? (
-                            <span className="unread-dot" aria-label="Unread" />
-                          ) : null}
-                        </span>
-                        <span className="conversation-preview">{preview}</span>
-                      </span>
-                      <span className="conversation-time">{time}</span>
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className={`conversation-pin${isPinned ? " is-pinned" : ""}`}
-                      title={
-                        isPinned
-                          ? `Unpin ${conversation.name} chat`
-                          : `Pin ${conversation.name} chat`
-                      }
-                      aria-label={
-                        isPinned
-                          ? `Unpin ${conversation.name} chat`
-                          : `Pin ${conversation.name} chat`
-                      }
-                      aria-pressed={isPinned}
-                      disabled={chatDataLoading}
-                      onClick={() => {
-                        onTogglePin(conversation.id);
-                      }}
-                    >
-                      <Pin aria-hidden="true" fill={isPinned ? "currentColor" : "none"} />
-                    </Button>
-                  </div>
-                );
-              })
-            ) : (
-              <div className="conversation-empty" role="status">
-                <Search aria-hidden="true" />
-                <p>No conversations found</p>
-                <span>Try another name or message.</span>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {activeConversation === null ? (
-          <div className="empty-chat">
-            <MessageCircle aria-hidden="true" />
-            <p>Choose a conversation to pick up where you left off.</p>
-          </div>
-        ) : (
-          <section
-            className="chat-panel"
-            aria-label={`Conversation with ${activeConversation.name}`}
-          >
-            <header className="chat-header">
-              <div className="chat-contact">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="header-icon chat-back"
-                  title="Back to messages"
-                  aria-label="Back to messages"
-                  onClick={onBack}
-                >
-                  <ArrowLeft aria-hidden="true" />
-                </Button>
-                <img className="chat-avatar" src={activeConversation.photo} alt="" />
-                <div className="chat-contact-copy">
-                  <h2>{activeConversation.name}</h2>
-                  <p>
-                    <span className="chat-presence-dot" />
-                    Connected nearby
-                  </p>
-                </div>
-              </div>
-              <div className="chat-header-actions">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="chat-header-action"
-                  title="Video calls are coming soon"
-                  aria-label="Video calls are coming soon"
-                  disabled
-                >
-                  <Video aria-hidden="true" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="chat-header-action"
-                  title="Voice calls are coming soon"
-                  aria-label="Voice calls are coming soon"
-                  disabled
-                >
-                  <Phone aria-hidden="true" />
-                </Button>
-              </div>
-            </header>
-            <div className="chat-transcript" aria-live="polite" ref={transcriptRef}>
-              <p className="chat-date">
-                <span>Today</span>
-              </p>
-              <div className="message-bubble message-incoming">
-                <span>Hey, I found a new little gallery you might like.</span>
-                <span className="message-meta">2:13 PM</span>
-              </div>
-              <div className="message-bubble message-outgoing">
-                <span>That sounds lovely. I’m always up for a new place.</span>
-                <span className="message-meta">
-                  2:14 PM <CheckCheck aria-hidden="true" />
-                </span>
-              </div>
-              {messagesForConversation.map((message) => (
-                <div className="message-bubble message-outgoing" key={message.id}>
-                  <span>{message.text}</span>
-                  <span className="message-meta">
-                    Now <CheckCheck aria-hidden="true" />
-                  </span>
-                </div>
-              ))}
-            </div>
-            <form className="chat-composer" onSubmit={onSend}>
-              <Button
-                variant="ghost"
-                size="icon"
-                type="button"
-                className="chat-tool-button"
-                title="Attachments are coming soon"
-                aria-label="Attachments are coming soon"
-                disabled
-              >
-                <Plus aria-hidden="true" />
-              </Button>
-              <div className="chat-input-wrap">
-                <Input
-                  className="chat-composer-input"
-                  type="text"
-                  value={messageDraft}
-                  onChange={(event) => {
-                    onDraftChange(event.currentTarget.value);
-                  }}
-                  placeholder="Message"
-                  aria-label="Write a message"
-                  maxLength={4000}
-                  onFocus={() => {
-                    const transcript = transcriptRef.current;
-                    if (transcript !== null) {
-                      transcript.scrollTop = transcript.scrollHeight;
-                    }
-                  }}
-                />
-              </div>
-              <Button
-                variant="ghost"
-                size="icon"
-                type="button"
-                className="chat-tool-button chat-camera-button"
-                title="Photo sharing is coming soon"
-                aria-label="Photo sharing is coming soon"
-                disabled
-              >
-                <Camera aria-hidden="true" />
-              </Button>
-              <Button
-                variant="brand"
-                size="icon"
-                className="chat-send-button"
-                type={messageDraft.trim().length > 0 ? "submit" : "button"}
-                title={
-                  messageDraft.trim().length > 0 ? "Send message" : "Voice messages are coming soon"
-                }
-                aria-label={
-                  messageDraft.trim().length > 0 ? "Send message" : "Voice messages are coming soon"
-                }
-                disabled={chatDataLoading || messageSaving || messageDraft.trim().length === 0}
-              >
-                {messageDraft.trim().length > 0 ? (
-                  <Send aria-hidden="true" />
-                ) : (
-                  <Mic aria-hidden="true" />
-                )}
-              </Button>
-            </form>
-          </section>
-        )}
-      </div>
-    </section>
-  );
-}
-
 type ProfileScreenProps = {
   profileName: string;
   profileBio: string;
   profilePhoto: string;
   chatAccount: ChatAccount | null;
+  discoverable: boolean;
+  onDiscoverabilityChange: (enabled: boolean) => void;
   darkMode: boolean;
   onDarkModeChange: (enabled: boolean) => void;
   onNameChange: (value: string) => void;
@@ -1767,6 +1218,8 @@ function ProfileScreen({
   profileBio,
   profilePhoto,
   chatAccount,
+  discoverable,
+  onDiscoverabilityChange,
   darkMode,
   onDarkModeChange,
   onNameChange,
@@ -1853,6 +1306,18 @@ function ProfileScreen({
                 onBioChange(event.currentTarget.value);
               }}
               placeholder="A place, a passion, or a perfect Sunday…"
+            />
+          </div>
+          <div className="member-profile-visibility profile-discovery-setting">
+            <div>
+              <strong>Show me to members</strong>
+              <span>Only mutual likes open a conversation.</span>
+            </div>
+            <Switch
+              checked={discoverable}
+              disabled={chatAccount === null}
+              onCheckedChange={onDiscoverabilityChange}
+              aria-label="Show my profile to discoverable members"
             />
           </div>
           <Button variant="brand" type="submit" className="profile-save">

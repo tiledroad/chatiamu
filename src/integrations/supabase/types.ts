@@ -39,12 +39,323 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_drafts: {
+        Row: {
+          body: string
+          thread_id: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string
+          thread_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          thread_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_drafts_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "chat_threads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_drafts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_likes: {
+        Row: {
+          created_at: string
+          from_user_id: string
+          to_user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          from_user_id: string
+          to_user_id: string
+        }
+        Update: {
+          created_at?: string
+          from_user_id?: string
+          to_user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_likes_from_user_id_fkey"
+            columns: ["from_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_likes_to_user_id_fkey"
+            columns: ["to_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_matches: {
+        Row: {
+          matched_at: string
+          thread_id: string
+          user_one: string
+          user_two: string
+        }
+        ComputedFields: never
+        Insert: {
+          matched_at?: string
+          thread_id: string
+          user_one: string
+          user_two: string
+        }
+        Update: {
+          matched_at?: string
+          thread_id?: string
+          user_one?: string
+          user_two?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_matches_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: true
+            referencedRelation: "chat_threads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_matches_user_one_fkey"
+            columns: ["user_one"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_matches_user_two_fkey"
+            columns: ["user_two"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_message_attachments: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_size: number
+          id: string
+          media_type: string
+          message_id: string
+          storage_path: string
+          uploaded: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_size: number
+          id?: string
+          media_type: string
+          message_id: string
+          storage_path: string
+          uploaded?: boolean
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_size?: number
+          id?: string
+          media_type?: string
+          message_id?: string
+          storage_path?: string
+          uploaded?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_message_attachments_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_message_reactions: {
+        Row: {
+          created_at: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          emoji: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          emoji?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_message_reactions_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_message_reactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_message_shared_pins: {
+        Row: {
+          created_at: string
+          message_id: string
+          pinned_by: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          message_id: string
+          pinned_by: string
+        }
+        Update: {
+          created_at?: string
+          message_id?: string
+          pinned_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_message_shared_pins_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: true
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_message_shared_pins_pinned_by_fkey"
+            columns: ["pinned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_message_user_pins: {
+        Row: {
+          created_at: string
+          message_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          message_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          message_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_message_user_pins_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_message_user_pins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_message_user_state: {
+        Row: {
+          created_at: string
+          message_id: string
+          undo_until: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          message_id: string
+          undo_until: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          message_id?: string
+          undo_until?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_message_user_state_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_message_user_state_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_messages: {
         Row: {
           body: string
           conversation_id: string
           created_at: string
+          delete_undo_until: string | null
+          deleted_by: string | null
+          deleted_for_everyone_at: string | null
+          delivered_at: string | null
+          delivery_status: string
+          edited_at: string | null
+          forwarded_from_name: string | null
+          forwarded_from_sent_at: string | null
           id: string
+          message_type: string
+          read_at: string | null
+          reply_to_message_id: string | null
+          thread_id: string | null
           user_id: string
         }
         ComputedFields: never
@@ -52,14 +363,38 @@ export type Database = {
           body: string
           conversation_id: string
           created_at?: string
+          delete_undo_until?: string | null
+          deleted_by?: string | null
+          deleted_for_everyone_at?: string | null
+          delivered_at?: string | null
+          delivery_status?: string
+          edited_at?: string | null
+          forwarded_from_name?: string | null
+          forwarded_from_sent_at?: string | null
           id?: string
+          message_type?: string
+          read_at?: string | null
+          reply_to_message_id?: string | null
+          thread_id?: string | null
           user_id: string
         }
         Update: {
           body?: string
           conversation_id?: string
           created_at?: string
+          delete_undo_until?: string | null
+          deleted_by?: string | null
+          deleted_for_everyone_at?: string | null
+          delivered_at?: string | null
+          delivery_status?: string
+          edited_at?: string | null
+          forwarded_from_name?: string | null
+          forwarded_from_sent_at?: string | null
           id?: string
+          message_type?: string
+          read_at?: string | null
+          reply_to_message_id?: string | null
+          thread_id?: string | null
           user_id?: string
         }
         Relationships: [
@@ -69,6 +404,20 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "chat_conversations"
             referencedColumns: ["user_id", "id"]
+          },
+          {
+            foreignKeyName: "chat_messages_reply_to_message_id_fkey"
+            columns: ["reply_to_message_id"]
+            isOneToOne: false
+            referencedRelation: "chat_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_messages_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "chat_threads"
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -91,12 +440,193 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_thread_members: {
+        Row: {
+          joined_at: string
+          last_read_at: string | null
+          thread_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          joined_at?: string
+          last_read_at?: string | null
+          thread_id: string
+          user_id: string
+        }
+        Update: {
+          joined_at?: string
+          last_read_at?: string | null
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_thread_members_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "chat_threads"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chat_thread_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      chat_threads: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_threads_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          bio: string
+          created_at: string
+          display_name: string
+          id: string
+          is_discoverable: boolean
+          updated_at: string
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          bio?: string
+          created_at?: string
+          display_name: string
+          id: string
+          is_discoverable?: boolean
+          updated_at?: string
+          username: string
+        }
+        Update: {
+          bio?: string
+          created_at?: string
+          display_name?: string
+          id?: string
+          is_discoverable?: boolean
+          updated_at?: string
+          username?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      chat_add_attachment: {
+        Args: {
+          _file_name: string
+          _file_size: number
+          _media_type: string
+          _message_id: string
+          _storage_path: string
+        }
+        Returns: string
+      }
+      chat_can_select_message: {
+        Args: { _message_id: string }
+        Returns: boolean
+      }
+      chat_create_message: {
+        Args: {
+          _body: string
+          _forwarded_from_name?: string
+          _forwarded_from_sent_at?: string
+          _message_id: string
+          _message_type?: string
+          _reply_to_message_id?: string
+          _thread_id: string
+        }
+        Returns: string
+      }
+      chat_delete_message: {
+        Args: { _message_id: string; _scope: string }
+        Returns: string
+      }
+      chat_edit_message: {
+        Args: { _body: string; _message_id: string }
+        Returns: undefined
+      }
+      chat_emit_thread_change: {
+        Args: { _thread_id: string }
+        Returns: undefined
+      }
+      chat_emit_user_change: { Args: { _user_id: string }; Returns: undefined }
+      chat_finalize_attachment: {
+        Args: { _attachment_id: string }
+        Returns: undefined
+      }
+      chat_get_pending_deletions: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          delete_scope: string
+          message_id: string
+          thread_id: string
+          undo_until: string
+        }[]
+      }
+      chat_is_sender_message: {
+        Args: { _message_id: string }
+        Returns: boolean
+      }
+      chat_like_member: {
+        Args: { _target_user_id: string }
+        Returns: {
+          matched: boolean
+          thread_id: string
+        }[]
+      }
+      chat_mark_thread_delivered: {
+        Args: { _thread_id: string }
+        Returns: undefined
+      }
+      chat_mark_thread_read: {
+        Args: { _thread_id: string }
+        Returns: undefined
+      }
+      chat_remove_attachment: {
+        Args: { _attachment_id: string }
+        Returns: undefined
+      }
+      chat_set_message_pin: {
+        Args: { _message_id: string; _pinned: boolean; _scope: string }
+        Returns: undefined
+      }
+      chat_toggle_reaction: {
+        Args: { _active: boolean; _emoji: string; _message_id: string }
+        Returns: undefined
+      }
+      chat_undo_message_deletion: {
+        Args: { _message_id: string; _scope: string }
+        Returns: boolean
+      }
     }
     Enums: {
       [_ in never]: never

@@ -1,0 +1,10 @@
+CREATE INDEX chat_drafts_thread_idx ON public.chat_drafts (thread_id);
+CREATE INDEX chat_likes_to_user_idx ON public.chat_likes (to_user_id);
+CREATE INDEX chat_matches_user_two_idx ON public.chat_matches (user_two);
+CREATE INDEX chat_message_attachments_message_idx ON public.chat_message_attachments (message_id);
+CREATE INDEX chat_message_reactions_user_idx ON public.chat_message_reactions (user_id);
+CREATE INDEX chat_message_shared_pins_pinned_by_idx ON public.chat_message_shared_pins (pinned_by);
+CREATE INDEX chat_message_user_pins_user_idx ON public.chat_message_user_pins (user_id);
+CREATE INDEX chat_message_user_state_user_idx ON public.chat_message_user_state (user_id);
+CREATE INDEX chat_messages_reply_to_idx ON public.chat_messages (reply_to_message_id);
+CREATE INDEX chat_threads_created_by_idx ON public.chat_threads (created_by);

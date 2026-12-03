@@ -8,6 +8,55 @@
       "when": 1796227811624,
       "tag": "0000_add_private_chat_storage",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796308311470,
+      "tag": "0001_shared_match_chat_foundation",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796308361879,
+      "tag": "0002_shared_match_chat_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796308497694,
+      "tag": "0003_pending_message_delete_recovery",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796309292027,
+      "tag": "0004_allow_chat_likes_to_read_member_profiles",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796309840482,
+      "tag": "0005_restrict_shared_message_deletion_to_sender",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796310566420,
+      "tag": "0006_allow_captionless_media_messages",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796312061317,
+      "tag": "0007_consolidate_profile_read_policy",
+      "breakpoints": true
     }
   ]
 }

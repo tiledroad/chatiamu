@@ -45,8 +45,9 @@
 
 ## Real-time messaging interactions
 
-- [ ] Confirm real-user messaging and who may start a conversation.
-- [ ] Add shared direct-conversation membership and message/profile foundations without misattributing legacy private messages.
-- [ ] Add secure message operations, reactions, replies, pins, forwarding, deletion undo, search, drafts, and private real-time updates.
-- [ ] Build the mobile/desktop interaction surfaces from the recording while preserving CHATIAMU styling.
-- [ ] Test ownership, 48-hour edits, separate pin/delete scopes, five-second undo, two-account sync, refresh, and responsive use; run project checks.
+- [x] Confirm real-user messaging and who may start a conversation: only mutual matches can chat.
+- [x] Resolve the security review’s deletion finding: restrict Delete for Everyone to the sender while keeping Delete for Me available to either participant.
+- [x] Add match-only direct-conversation membership and message/profile foundations without misattributing legacy private messages.
+- [x] Add secure message operations, reactions, replies, independent forwarding, separate pins, deletion undo, search, drafts, media, and private real-time updates.
+- [x] Build the mobile/desktop interaction surfaces from the recording while preserving CHATIAMU styling.
+- [x] Test ownership, 48-hour edits, separate pin/delete scopes, five-second undo, two-account sync, refresh, media, and responsive use; run project checks.

@@ -63,3 +63,5 @@ them unused.
 - Keep existing app sections in one persistent route layout with individual section URLs, preserving local screen state while supporting browser history and refresh.
 - Keep PWA registration in one preview-guarded client wrapper with shared offline-path privacy rules; allowlist public network-first navigation and static assets so private data never enters the offline cache.
 - Keep logo rendering and motion in a shared mark component and show the launch splash from the root shell, so branding and startup behavior stay consistent across sections.
+- Keep real one-to-one chat membership and match eligibility in shared conversation data, preserve legacy owner-only messages because they have no safe recipient mapping, and authorize every shared mutation in the database; separate personal/shared pins and deletes, and allow Delete for Everyone only for the sender to protect message ownership.
+- Coalesce real-time invalidations without dropping active-thread refresh intent when user and conversation events arrive together, so open chats stay synchronized.
