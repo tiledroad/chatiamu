@@ -1,5 +1,11 @@
 # CHATIAMU polish
 
+## Messages and navigation redesign
+
+- [x] Use purple-only selected navigation icons and replace Likes with an empty Portfolio page.
+- [x] Combine Chats and Likes, add Received/Matched/Sent photo cards, and keep chat actions exclusive to mutual matches.
+- [x] Remove the brand header from Messages, Me, and Discover; verify mobile/desktop navigation and run checks.
+
 - [x] Review all main screens and key interactions on phone and desktop.
 - [x] Refine cross-screen visual hierarchy, color balance, and interaction clarity while preserving the CHATIAMU palette.
 - [x] Verify the main journeys, run checks, and close this roadmap.

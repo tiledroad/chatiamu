@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, PointerEvent, ReactElement, SyntheticEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
+import { Link } from "@tanstack/react-router";
 import {
   ArrowLeft,
   Check,
@@ -32,6 +33,9 @@ import { REALTIME_SUBSCRIBE_STATES } from "@supabase/supabase-js";
 import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import { Button } from "@/components/ui/button";
+import { LikeProfileCard } from "@/components/LikeProfileCard";
+import { getLikeMemberIds } from "@/lib/likes-view";
+import type { LikesView } from "@/lib/likes-view";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -101,10 +105,11 @@ const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MESSAGE_PAGE_SIZE = 50;
 
 type WorkspaceTab = "chats" | "people" | "likes";
-type LikesFilter = "received" | "sent";
+type LikesFilter = LikesView;
 type DeleteScope = "me" | "everyone";
 
 type MessagingWorkspaceProps = {
+  initialSection: "chats" | "likes";
   userId: string;
   activeThreadId: string | null;
   pinnedConversationIds: Array<string>;
@@ -252,16 +257,7 @@ function InboxTabs({
         className={`inbox-tab${current === "chats" ? " is-active" : ""}`}
         onClick={() => { onChange("chats"); }}
       >
-        Chats
-      </Button>
-      <Button
-        variant="ghost"
-        role="tab"
-        aria-selected={current === "people"}
-        className={`inbox-tab${current === "people" ? " is-active" : ""}`}
-        onClick={() => { onChange("people"); }}
-      >
-        People
+        Chat
       </Button>
       <Button
         variant="ghost"
@@ -399,13 +395,14 @@ export function MessagingWorkspace({
   onToggleConversationPin,
   onSortOrderChange,
   onProfileChange,
+  initialSection,
 }: MessagingWorkspaceProps): ReactElement {
   const searchIdentity = useServerFn(searchIdentityProfile);
   const [snapshot, setSnapshot] = useState<MessagingWorkspaceSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
   const [status, setStatus] = useState("");
-  const [activeTab, setActiveTab] = useState<WorkspaceTab>("chats");
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialSection);
   const [likesFilter, setLikesFilter] = useState<LikesFilter>("received");
   const [inboxFilter, setInboxFilter] = useState<"all" | "unread">("all");
   const [inboxSearch, setInboxSearch] = useState("");
@@ -478,6 +475,8 @@ export function MessagingWorkspace({
       setStatus("Messages could not be refreshed.");
     }
   }, [activeThreadId, userId]);
+
+  useEffect(() => { setActiveTab(initialSection); }, [initialSection]);
 
   useEffect(() => {
     let active = true;
@@ -781,7 +780,21 @@ export function MessagingWorkspace({
   const incomingProfiles = snapshot?.incomingLikes ?? [];
   const outgoingLikeIds = new Set(snapshot?.outgoingLikeIds ?? []);
   const matchedIds = new Set(orderedThreads.map((thread) => thread.member.id));
-  const likeProfiles = likesFilter === "received" ? incomingProfiles : (snapshot?.outgoingLikes ?? []);
+  const likeIds = new Set(getLikeMemberIds(
+    likesFilter,
+    incomingProfiles.map((member) => member.id),
+    snapshot?.outgoingLikeIds ?? [],
+    orderedThreads.map((thread) => thread.member.id),
+  ));
+  const likeProfileById = new Map([
+    ...incomingProfiles,
+    ...(snapshot?.outgoingLikes ?? []),
+    ...orderedThreads.map((thread) => thread.member),
+  ].map((member) => [member.id, member]));
+  const likeProfiles = Array.from(likeIds).flatMap((id) => {
+    const member = likeProfileById.get(id);
+    return member === undefined ? [] : [member];
+  });
   const legacyPrivateMessages = legacyMessages.filter(
     (message) => !isUuid(message.conversationId),
   );
@@ -1741,65 +1754,10 @@ export function MessagingWorkspace({
   }
 
   return (
-    <section className="content-page inbox-page messaging-workspace" aria-labelledby="messages-title">
+    <section className="content-page inbox-page messaging-workspace" aria-label="Messages and likes">
       <div className="inbox-layout">
         <div className={`conversation-column${activeThreadId !== null || archiveOpen ? " is-hidden-mobile" : ""}`}>
           <div className="inbox-overview">
-            <div className="screen-heading inbox-screen-heading">
-              <div>
-                <p className="eyebrow">IN GOOD COMPANY</p>
-                <h1 id="messages-title">Messages</h1>
-              </div>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className={`header-icon inbox-filter-button${sortOrder === "oldest" ? " is-active" : ""}`}
-                    title="Filter chats by last message"
-                    aria-label="Filter chats by last message"
-                  >
-                    <ListFilter aria-hidden="true" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="inbox-sort-menu">
-                  <DropdownMenuItem onSelect={() => void changeSortOrder("newest")}>
-                    Newest messages first
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onSelect={() => void changeSortOrder("oldest")}>
-                    Oldest messages first
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-            <p className="screen-subtitle inbox-subtitle">Keep a good conversation going.</p>
-            {snapshot === null ? null : (
-              <div className="member-identity-strip">
-                <MemberAvatar name={snapshot.profile.display_name} small />
-                <div className="member-identity-copy">
-                  <strong>{snapshot.profile.display_name}</strong>
-                  <span>@{snapshot.profile.username}</span>
-                </div>
-                <label className="discoverability-control">
-                  <span>{profileDiscoverable ? "Visible" : "Hidden"}</span>
-                  <Switch
-                    checked={profileDiscoverable}
-                    onCheckedChange={(checked) => void handleDiscoverabilityChange(checked)}
-                    aria-label="Make your profile visible to members"
-                  />
-                </label>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="member-edit-button"
-                  aria-label="Edit member profile"
-                  title="Edit member profile"
-                  onClick={() => { setProfileDialogOpen(true); }}
-                >
-                  <UserRound aria-hidden="true" />
-                </Button>
-              </div>
-            )}
             <InboxTabs
               current={activeTab}
               onChange={setActiveTab}
@@ -1808,12 +1766,13 @@ export function MessagingWorkspace({
             {activeTab === "chats" ? (
               <>
                 <div className="inbox-search">
+                  <span className="inbox-search-badge">VIP</span>
                   <Search aria-hidden="true" />
                   <Input
                     className="inbox-search-input"
                     value={inboxSearch}
                     onChange={(event) => { setInboxSearch(event.currentTarget.value); }}
-                    placeholder="Search matches"
+                    placeholder={`Search ${orderedThreads.length} ${orderedThreads.length === 1 ? "match" : "matches"}`}
                     aria-label="Search matches"
                   />
                   {inboxSearch.length > 0 ? (
@@ -1855,8 +1814,19 @@ export function MessagingWorkspace({
           {activeTab === "chats" ? (
             <>
               <div className="inbox-list-heading">
-                <h2>Matched conversations</h2>
-                <span>{displayedThreads.length}</span>
+                <h2 id="messages-title">Messages</h2>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="inbox-filter-button"
+                      title="Filter chats by last message" aria-label="Filter chats by last message">
+                      <ListFilter aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="inbox-sort-menu">
+                    <DropdownMenuItem onSelect={() => void changeSortOrder("newest")}>Newest messages first</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => void changeSortOrder("oldest")}>Oldest messages first</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
               {displayedThreads.length > 0 ? (
                 <div className="conversation-list" aria-label="Matched conversations">
@@ -1872,9 +1842,7 @@ export function MessagingWorkspace({
                       : "Try another name, or switch the unread filter."}
                   </span>
                   {orderedThreads.length === 0 ? (
-                    <Button variant="brand" onClick={() => { setActiveTab("people"); }}>
-                      Find people
-                    </Button>
+                    <Button variant="brand" asChild><Link to="/search">Find people</Link></Button>
                   ) : null}
                 </div>
               )}
@@ -1894,6 +1862,33 @@ export function MessagingWorkspace({
 
           {activeTab === "people" ? (
             <>
+            {snapshot === null ? null : (
+              <div className="member-identity-strip">
+                <MemberAvatar name={snapshot.profile.display_name} small />
+                <div className="member-identity-copy">
+                  <strong>{snapshot.profile.display_name}</strong>
+                  <span>@{snapshot.profile.username}</span>
+                </div>
+                <label className="discoverability-control">
+                  <span>{profileDiscoverable ? "Visible" : "Hidden"}</span>
+                  <Switch
+                    checked={profileDiscoverable}
+                    onCheckedChange={(checked) => void handleDiscoverabilityChange(checked)}
+                    aria-label="Make your profile visible to members"
+                  />
+                </label>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="member-edit-button"
+                  aria-label="Edit member profile"
+                  title="Edit member profile"
+                  onClick={() => { setProfileDialogOpen(true); }}
+                >
+                  <UserRound aria-hidden="true" />
+                </Button>
+              </div>
+            )}
               {profileDiscoverable ? null : (
                 <div className="member-discovery-notice">
                   <strong>Your profile is hidden</strong>
@@ -1937,41 +1932,30 @@ export function MessagingWorkspace({
 
           {activeTab === "likes" ? (
             <>
-              <div className="inbox-tabs messaging-like-tabs" role="tablist" aria-label="Likes filter">
-                <Button
-                  variant="ghost"
-                  role="tab"
-                  aria-selected={likesFilter === "received"}
-                  className={`inbox-tab${likesFilter === "received" ? " is-active" : ""}`}
-                  onClick={() => { setLikesFilter("received"); }}
-                >
-                  Received <span className="inbox-tab-count">{incomingProfiles.length}</span>
-                </Button>
-                <Button
-                  variant="ghost"
-                  role="tab"
-                  aria-selected={likesFilter === "sent"}
-                  className={`inbox-tab${likesFilter === "sent" ? " is-active" : ""}`}
-                  onClick={() => { setLikesFilter("sent"); }}
-                >
-                  Sent <span className="inbox-tab-count">{snapshot?.outgoingLikeIds.length ?? 0}</span>
-                </Button>
+              <div className="segmented-tabs messaging-like-tabs" role="tablist" aria-label="Likes filter">
+                {(["received", "matched", "sent"] satisfies Array<LikesFilter>).map((filter) => (
+                  <Button key={filter} variant={likesFilter === filter ? "secondary" : "ghost"}
+                    className="segment-tab" role="tab" aria-selected={likesFilter === filter}
+                    onClick={() => { setLikesFilter(filter); }}>
+                    {filter === "received" ? "Received" : filter === "matched" ? "Matched" : "Sent"}
+                  </Button>
+                ))}
               </div>
-              <div className="member-results-list">
-                {likeProfiles.length > 0 ? (
-                  likeProfiles.map((member) => renderMember(member, likesFilter === "received" ? "incoming" : "outgoing"))
-                ) : (
-                  <div className="conversation-empty" role="status">
-                    <Heart aria-hidden="true" />
-                    <p>{likesFilter === "received" ? "No likes yet" : "No outgoing likes yet"}</p>
-                    <span>
-                      {likesFilter === "received"
-                        ? "When someone likes your visible profile, they’ll appear here."
-                        : "Your sent likes appear here until a match opens chat."}
-                    </span>
-                  </div>
-                )}
-              </div>
+              {likeProfiles.length > 0 ? (
+                <div className="likes-grid messaging-likes-grid">
+                  {likeProfiles.map((member) => (
+                    <LikeProfileCard key={member.id} member={member} view={likesFilter}
+                      threadId={orderedThreads.find((thread) => thread.member.id === member.id)?.id ?? null}
+                      alreadyLiked={outgoingLikeIds.has(member.id)} working={working}
+                      onLike={() => { void handleLike(member); }} onOpenThread={onOpenThread} />
+                  ))}
+                </div>
+              ) : (
+                <div className="conversation-empty" role="status">
+                  <Heart aria-hidden="true" />
+                  <p>{likesFilter === "matched" ? "No mutual matches yet" : likesFilter === "received" ? "No likes yet" : "No sent likes yet"}</p>
+                </div>
+              )}
             </>
           ) : null}
         </div>

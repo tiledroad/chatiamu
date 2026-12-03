@@ -17,7 +17,7 @@ describe("App routing", () => {
 
   it("matches every existing section at its browser-friendly URL", () => {
     const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
-    const paths = ["/", "/discover", "/likes", "/messages", "/profile", "/premium"];
+    const paths = ["/", "/discover", "/likes", "/messages", "/profile", "/premium", "/portfolio"];
 
     for (const path of paths) {
       const matches = router.matchRoutes(path);

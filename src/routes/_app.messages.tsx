@@ -8,15 +8,15 @@ export const Route = createFileRoute("/_app/messages")({
   validateSearch: zodValidator(messagesSearchSchema),
   head: () => ({
     meta: [
-      { title: "CHATIAMU | Messages" },
+      { title: "CHATIAMU | Chats and Likes" },
       {
         name: "description",
-        content: "Pick up your conversations with people you have met on CHATIAMU.",
+        content: "Your conversations, received likes, mutual matches, and sent likes on CHATIAMU.",
       },
-      { property: "og:title", content: "CHATIAMU | Messages" },
+      { property: "og:title", content: "CHATIAMU | Chats and Likes" },
       {
         property: "og:description",
-        content: "Pick up your conversations with people you have met on CHATIAMU.",
+        content: "Your conversations, received likes, mutual matches, and sent likes on CHATIAMU.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

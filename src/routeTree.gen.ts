@@ -14,6 +14,7 @@ import { Route as AppIndexRouteImport } from './routes/_app.index'
 import { Route as AppDiscoverRouteImport } from './routes/_app.discover'
 import { Route as AppLikesRouteImport } from './routes/_app.likes'
 import { Route as AppMessagesRouteImport } from './routes/_app.messages'
+import { Route as AppPortfolioRouteImport } from './routes/_app.portfolio'
 import { Route as AppPremiumRouteImport } from './routes/_app.premium'
 import { Route as AppProfileRouteImport } from './routes/_app.profile'
 import { Route as AppSearchRouteImport } from './routes/_app.search'
@@ -42,6 +43,11 @@ const AppMessagesRoute = AppMessagesRouteImport.update({
   path: '/messages',
   getParentRoute: () => AppRoute,
 } as any)
+const AppPortfolioRoute = AppPortfolioRouteImport.update({
+  id: '/portfolio',
+  path: '/portfolio',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppPremiumRoute = AppPremiumRouteImport.update({
   id: '/premium',
   path: '/premium',
@@ -63,6 +69,7 @@ export interface FileRoutesByFullPath {
   '/discover': typeof AppDiscoverRoute
   '/likes': typeof AppLikesRoute
   '/messages': typeof AppMessagesRoute
+  '/portfolio': typeof AppPortfolioRoute
   '/premium': typeof AppPremiumRoute
   '/profile': typeof AppProfileRoute
   '/search': typeof AppSearchRoute
@@ -71,6 +78,7 @@ export interface FileRoutesByTo {
   '/discover': typeof AppDiscoverRoute
   '/likes': typeof AppLikesRoute
   '/messages': typeof AppMessagesRoute
+  '/portfolio': typeof AppPortfolioRoute
   '/premium': typeof AppPremiumRoute
   '/profile': typeof AppProfileRoute
   '/search': typeof AppSearchRoute
@@ -82,6 +90,7 @@ export interface FileRoutesById {
   '/_app/discover': typeof AppDiscoverRoute
   '/_app/likes': typeof AppLikesRoute
   '/_app/messages': typeof AppMessagesRoute
+  '/_app/portfolio': typeof AppPortfolioRoute
   '/_app/premium': typeof AppPremiumRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/search': typeof AppSearchRoute
@@ -94,6 +103,7 @@ export interface FileRouteTypes {
     | '/discover'
     | '/likes'
     | '/messages'
+    | '/portfolio'
     | '/premium'
     | '/profile'
     | '/search'
@@ -102,6 +112,7 @@ export interface FileRouteTypes {
     | '/discover'
     | '/likes'
     | '/messages'
+    | '/portfolio'
     | '/premium'
     | '/profile'
     | '/search'
@@ -112,6 +123,7 @@ export interface FileRouteTypes {
     | '/_app/discover'
     | '/_app/likes'
     | '/_app/messages'
+    | '/_app/portfolio'
     | '/_app/premium'
     | '/_app/profile'
     | '/_app/search'
@@ -159,6 +171,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMessagesRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/portfolio': {
+      id: '/_app/portfolio'
+      path: '/portfolio'
+      fullPath: '/portfolio'
+      preLoaderRoute: typeof AppPortfolioRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/premium': {
       id: '/_app/premium'
       path: '/premium'
@@ -187,6 +206,7 @@ interface AppRouteChildren {
   AppDiscoverRoute: typeof AppDiscoverRoute
   AppLikesRoute: typeof AppLikesRoute
   AppMessagesRoute: typeof AppMessagesRoute
+  AppPortfolioRoute: typeof AppPortfolioRoute
   AppPremiumRoute: typeof AppPremiumRoute
   AppProfileRoute: typeof AppProfileRoute
   AppSearchRoute: typeof AppSearchRoute
@@ -197,6 +217,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDiscoverRoute: AppDiscoverRoute,
   AppLikesRoute: AppLikesRoute,
   AppMessagesRoute: AppMessagesRoute,
+  AppPortfolioRoute: AppPortfolioRoute,
   AppPremiumRoute: AppPremiumRoute,
   AppProfileRoute: AppProfileRoute,
   AppSearchRoute: AppSearchRoute,

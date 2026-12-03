@@ -18,6 +18,7 @@ import {
   Send,
   SlidersHorizontal,
   UserRound,
+  WalletCards,
   X,
   Zap,
 } from "lucide-react";
@@ -47,14 +48,13 @@ import ashaPortrait from "@/assets/likes-profile-2.jpg";
 import mayaPortrait from "@/assets/likes-profile-1.jpg";
 import renPortrait from "@/assets/featured-profile.jpg";
 
-type TabKey = "meet" | "discover" | "likes" | "messages" | "me";
-type LikesView = "received" | "sent" | "visitors";
+type TabKey = "meet" | "discover" | "portfolio" | "messages" | "me";
 type ConversationSortOrder = "newest" | "oldest";
 
-const routeByTab: Record<TabKey, "/" | "/discover" | "/likes" | "/messages" | "/profile"> = {
+const routeByTab: Record<TabKey, "/" | "/discover" | "/portfolio" | "/messages" | "/profile"> = {
   meet: "/",
   discover: "/discover",
-  likes: "/likes",
+  portfolio: "/portfolio",
   messages: "/messages",
   me: "/profile",
 };
@@ -135,9 +135,9 @@ function Index() {
   const activeTab: TabKey =
     currentPathname === "/discover"
       ? "discover"
-      : currentPathname === "/likes"
-        ? "likes"
-        : currentPathname === "/messages"
+      : currentPathname === "/portfolio"
+        ? "portfolio"
+        : currentPathname === "/messages" || currentPathname === "/likes"
           ? "messages"
           : currentPathname === "/profile" || currentPathname === "/premium"
             ? "me"
@@ -150,7 +150,6 @@ function Index() {
   const [expandSearch, setExpandSearch] = useState(true);
   const [profileIndex, setProfileIndex] = useState(0);
   const [profileDetailsOpen, setProfileDetailsOpen] = useState(false);
-  const [likesView, setLikesView] = useState<LikesView>("received");
   const [likedIds, setLikedIds] = useState<Array<string>>([]);
   const [lastDecision, setLastDecision] = useState<DecisionHistory | null>(null);
   const [activeConversationId, setActiveConversationId] = useState<string | null>(null);
@@ -345,10 +344,6 @@ function Index() {
 
   const activeProfile = profiles[profileIndex] ?? firstProfile;
   const incomingProfiles = profiles.filter((profile) => profile.id !== firstProfile.id);
-  const visibleLikes =
-    likesView === "sent"
-      ? profiles.filter((profile) => likedIds.includes(profile.id))
-      : incomingProfiles;
   function navigateToTab(tab: TabKey): void {
     if (currentPathname !== routeByTab[tab]) {
       void navigate({ to: routeByTab[tab] });
@@ -598,7 +593,7 @@ function Index() {
 
   return (
     <div className={`chatiamu-shell${darkMode ? " dark" : ""}`}>
-      <SiteHeader
+      {activeTab === "meet" ? <SiteHeader
         onFilters={openFilters}
         onBoost={openPremium}
         showSearch={!searchOpen && activeTab === "meet"}
@@ -606,7 +601,7 @@ function Index() {
           setFiltersOpen(false);
           void navigate({ to: "/search" });
         }}
-      />
+      /> : null}
       <main className="main-view">
         <p className={`app-notice${notice.length > 0 ? " is-visible" : ""}`} role="status">
           {notice}
@@ -667,20 +662,14 @@ function Index() {
         {activeTab === "discover" ? (
           <ExploreScreen profiles={profiles} onSelect={selectProfile} />
         ) : null}
-        {activeTab === "likes" ? (
-          <LikesScreen
-            view={likesView}
-            profiles={visibleLikes}
-            onChangeView={setLikesView}
-            onMessage={openConversation}
-          />
-        ) : null}
+        {activeTab === "portfolio" ? <section className="portfolio-page" aria-label="Portfolio" /> : null}
         {activeTab === "messages" ? (
           authReady ? (
             chatAccount === null ? (
               <ChatAuthGate onRecoveryCode={setRecoveryCode} />
             ) : (
               <MessagingWorkspace
+                initialSection={currentPathname === "/likes" ? "likes" : "chats"}
                 userId={chatAccount.id}
                 activeThreadId={activeConversationId}
                 pinnedConversationIds={pinnedConversationIds}
@@ -756,7 +745,8 @@ function Index() {
               }}
               onFilters={openFilters}
               onLikes={() => {
-                changeTab("likes");
+                clearNavigationState();
+                void navigate({ to: "/likes" });
               }}
             />
           )
@@ -890,20 +880,19 @@ function BottomNavigation({
       <Button
         asChild
         variant="ghost"
-        className={`nav-item${activeTab === "likes" ? " is-active" : ""}`}
-        aria-current={activeTab === "likes" ? "page" : undefined}
+        className={`nav-item${activeTab === "portfolio" ? " is-active" : ""}`}
+        aria-current={activeTab === "portfolio" ? "page" : undefined}
       >
         <Link
-          to={routeByTab.likes}
+          to={routeByTab.portfolio}
           onClick={() => {
-            onChange("likes");
+            onChange("portfolio");
           }}
         >
           <span className="nav-icon-wrap">
-            <Heart aria-hidden="true" fill={activeTab === "likes" ? "currentColor" : "none"} />
+            <WalletCards aria-hidden="true" />
           </span>
-          <span className="nav-count">2</span>
-          <span className="nav-label">Likes</span>
+          <span className="nav-label">Portfolio</span>
         </Link>
       </Button>
       <Button
@@ -1265,90 +1254,6 @@ function FiltersPanel({
       <Button variant="brand" className="filter-save" onClick={onSave}>
         Save preferences
       </Button>
-    </section>
-  );
-}
-
-type LikesScreenProps = {
-  view: LikesView;
-  profiles: Array<Profile>;
-  onChangeView: (view: LikesView) => void;
-  onMessage: (conversationId: string) => void;
-};
-
-function LikesScreen({ view, profiles: shownProfiles, onChangeView, onMessage }: LikesScreenProps) {
-  const tabs: Array<{ key: LikesView; label: string }> = [
-    { key: "received", label: "Received" },
-    { key: "visitors", label: "Visitors" },
-    { key: "sent", label: "Sent" },
-  ];
-
-  return (
-    <section className="content-page" aria-labelledby="likes-title">
-      <div className="screen-heading">
-        <div>
-          <p className="eyebrow">GOOD SIGNS</p>
-          <h1 id="likes-title">Likes</h1>
-          <p className="screen-subtitle">A little curiosity can go a long way.</p>
-        </div>
-      </div>
-      <div className="segmented-tabs" role="tablist" aria-label="Likes activity">
-        {tabs.map((tab) => (
-          <Button
-            key={tab.key}
-            variant={view === tab.key ? "secondary" : "ghost"}
-            className="segment-tab"
-            role="tab"
-            aria-selected={view === tab.key}
-            onClick={() => {
-              onChangeView(tab.key);
-            }}
-          >
-            {tab.label}
-          </Button>
-        ))}
-      </div>
-      {shownProfiles.length > 0 ? (
-        <div className="likes-grid">
-          {shownProfiles.map((profile) => (
-            <article className="member-tile" key={profile.id}>
-              <img
-                src={profile.photo}
-                alt={`${profile.name}, ${profile.age}`}
-                loading="lazy"
-                decoding="async"
-              />
-              <div className="member-tile-shade" />
-              <div className="member-tile-content">
-                <div>
-                  <h2>
-                    {profile.name}, {profile.age}
-                  </h2>
-                  <p>{profile.location}</p>
-                </div>
-                <Button
-                  variant="brand"
-                  size="icon"
-                  className="member-message"
-                  title={`Message ${profile.name}`}
-                  aria-label={`Message ${profile.name}`}
-                  onClick={() => {
-                    onMessage(profile.id);
-                  }}
-                >
-                  <MessageCircle />
-                </Button>
-              </div>
-            </article>
-          ))}
-        </div>
-      ) : (
-        <div className="empty-state">
-          <Heart aria-hidden="true" />
-          <h2>No outgoing likes yet</h2>
-          <p>When someone catches your eye, you’ll find them here.</p>
-        </div>
-      )}
     </section>
   );
 }
