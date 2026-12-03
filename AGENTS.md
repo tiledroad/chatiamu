@@ -68,4 +68,4 @@ them unused.
 - Keep username sign-in, identity lookup, and recovery in dedicated server functions with database-enforced privacy and rate limits, so sensitive member data never enters public screens.
 
 - Keep Likes inside the existing messaging workspace, derive Matched cards from authorized threads, and leave Portfolio empty until payments are requested, so navigation does not create a second messaging or payment system.
-- Handle failed lazy-module downloads in the shared root with a session-scoped reload cooldown and a full-page manual retry, so stale chunks can recover without reload loops across sections.
+- Handle failed lazy-module downloads and missing live-update factories in the shared root through runtime, rejection, and preload listeners with a session-scoped reload cooldown and full-page manual retry, so stale modules recover without reload loops across sections.

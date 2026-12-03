@@ -2,7 +2,7 @@ const recoveryKey = "chatiamu:module-load-recovery";
 const recoveryCooldownMs = 60_000;
 
 export function isModuleLoadError(message: string): boolean {
-  return /importing a module script failed|failed to fetch dynamically imported module|error loading dynamically imported module|failed to load module script|loading chunk [\w-]+ failed/iu.test(message);
+  return /importing a module script failed|failed to fetch dynamically imported module|error loading dynamically imported module|failed to load module script|loading chunk [\w-]+ failed|no factory registered for module\s+\S+/iu.test(message);
 }
 
 export function recoverModuleLoad(
@@ -39,4 +39,33 @@ export function recoverBrowserModuleLoad(message: string): boolean {
   } catch {
     return false;
   }
+}
+
+export function listenForModuleLoadErrors(
+  target: Window,
+  recover: (message: string) => boolean,
+): () => void {
+  const onError = (event: ErrorEvent): void => {
+    if (recover(event.message)) {
+      event.preventDefault();
+    }
+  };
+  const onRejection = (event: PromiseRejectionEvent): void => {
+    if (event.reason instanceof Error && recover(event.reason.message)) {
+      event.preventDefault();
+    }
+  };
+  const onPreloadError = (event: Event): void => {
+    if ("payload" in event && event.payload instanceof Error && recover(event.payload.message)) {
+      event.preventDefault();
+    }
+  };
+  target.addEventListener("error", onError);
+  target.addEventListener("unhandledrejection", onRejection);
+  target.addEventListener("vite:preloadError", onPreloadError);
+  return () => {
+    target.removeEventListener("error", onError);
+    target.removeEventListener("unhandledrejection", onRejection);
+    target.removeEventListener("vite:preloadError", onPreloadError);
+  };
 }

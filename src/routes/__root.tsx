@@ -15,7 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerPwa } from "../lib/register-pwa";
 import { ChatiamuSplashScreen } from "@/components/ChatiamuSplashScreen";
 import { Button } from "@/components/ui/button";
-import { isModuleLoadError, recoverBrowserModuleLoad } from "@/lib/module-load-recovery";
+import { isModuleLoadError, listenForModuleLoadErrors, recoverBrowserModuleLoad } from "@/lib/module-load-recovery";
 
 function NotFoundComponent() {
   return (
@@ -146,12 +146,7 @@ function RootComponent() {
   const [splashVisible, setSplashVisible] = useState(true);
 
   useEffect(() => {
-    const onPreloadError = (event: Event) => {
-      if ("payload" in event && event.payload instanceof Error && recoverBrowserModuleLoad(event.payload.message)) {
-        event.preventDefault();
-      }
-    };
-    window.addEventListener("vite:preloadError", onPreloadError);
+    const stopModuleLoadRecovery = listenForModuleLoadErrors(window, recoverBrowserModuleLoad);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const splashDuration = reducedMotion ? 650 : 1900;
     const splashTimer = window.setTimeout(() => {
@@ -159,7 +154,7 @@ function RootComponent() {
     }, splashDuration);
     void registerPwa();
     return () => {
-      window.removeEventListener("vite:preloadError", onPreloadError);
+      stopModuleLoadRecovery();
       window.clearTimeout(splashTimer);
     };
   }, []);
