@@ -504,34 +504,104 @@ export type Database = {
           },
         ]
       }
+      identity_recovery_codes: {
+        Row: {
+          claim_id: string | null
+          claimed_at: string | null
+          code_hash: string
+          created_at: string
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claim_id?: string | null
+          claimed_at?: string | null
+          code_hash: string
+          created_at?: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          claim_id?: string | null
+          claimed_at?: string | null
+          code_hash?: string
+          created_at?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "identity_recovery_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      identity_request_limits: {
+        Row: {
+          request_count: number
+          request_key: string
+          updated_at: string
+          window_started_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          request_count?: number
+          request_key: string
+          updated_at?: string
+          window_started_at?: string
+        }
+        Update: {
+          request_count?: number
+          request_key?: string
+          updated_at?: string
+          window_started_at?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
+          avatar_path: string | null
           bio: string
+          chatiamu_id: string
           created_at: string
           display_name: string
           id: string
           is_discoverable: boolean
           updated_at: string
           username: string
+          username_changed_at: string | null
+          username_search_enabled: boolean
         }
         ComputedFields: never
         Insert: {
+          avatar_path?: string | null
           bio?: string
+          chatiamu_id?: string
           created_at?: string
           display_name: string
           id: string
           is_discoverable?: boolean
           updated_at?: string
           username: string
+          username_changed_at?: string | null
+          username_search_enabled?: boolean
         }
         Update: {
+          avatar_path?: string | null
           bio?: string
+          chatiamu_id?: string
           created_at?: string
           display_name?: string
           id?: string
           is_discoverable?: boolean
           updated_at?: string
           username?: string
+          username_changed_at?: string | null
+          username_search_enabled?: boolean
         }
         Relationships: []
       }
@@ -626,6 +696,79 @@ export type Database = {
       chat_undo_message_deletion: {
         Args: { _message_id: string; _scope: string }
         Returns: boolean
+      }
+      identity_claim_recovery_code: {
+        Args: { _claim_id: string; _code_hash: string; _username: string }
+        Returns: {
+          user_id: string
+        }[]
+      }
+      identity_consume_rate_limit: {
+        Args: {
+          _maximum: number
+          _request_key: string
+          _window_seconds: number
+        }
+        Returns: boolean
+      }
+      identity_finish_recovery_code: {
+        Args: { _claim_id: string }
+        Returns: boolean
+      }
+      identity_generate_chatiamu_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      identity_get_member_profile: {
+        Args: { _chatiamu_id: string; _viewer_id: string }
+        Returns: {
+          avatar_path: string
+          bio: string
+          can_like: boolean
+          chatiamu_id: string
+          display_name: string
+          is_liked: boolean
+          is_matched: boolean
+          is_self: boolean
+          match_thread_id: string
+          username: string
+          username_search_enabled: boolean
+        }[]
+      }
+      identity_is_reserved_username: {
+        Args: { _username: string }
+        Returns: boolean
+      }
+      identity_like_member: {
+        Args: { _target_chatiamu_id: string }
+        Returns: {
+          matched: boolean
+          thread_id: string
+        }[]
+      }
+      identity_release_recovery_code: {
+        Args: { _claim_id: string }
+        Returns: undefined
+      }
+      identity_search_member: {
+        Args: { _query: string; _viewer_id: string }
+        Returns: {
+          avatar_path: string
+          bio: string
+          can_like: boolean
+          chatiamu_id: string
+          display_name: string
+          is_liked: boolean
+          is_matched: boolean
+          is_self: boolean
+          match_thread_id: string
+          username: string
+          username_search_enabled: boolean
+        }[]
+      }
+      identity_store_recovery_code: {
+        Args: { _code_hash: string }
+        Returns: undefined
       }
     }
     Enums: {

@@ -57,6 +57,20 @@
       "when": 1796312061317,
       "tag": "0007_consolidate_profile_read_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796313019329,
+      "tag": "0008_add_chatiamu_username_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796313149560,
+      "tag": "0009_refine_identity_lookup_contract",
+      "breakpoints": true
     }
   ]
 }
