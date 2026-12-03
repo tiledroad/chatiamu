@@ -42,3 +42,11 @@
 
 - [x] Remove the square backdrop from the shared logo and app icons.
 - [x] Reduce the splash logo size and verify it on a phone screen.
+
+## Real-time messaging interactions
+
+- [ ] Confirm real-user messaging and who may start a conversation.
+- [ ] Add shared direct-conversation membership and message/profile foundations without misattributing legacy private messages.
+- [ ] Add secure message operations, reactions, replies, pins, forwarding, deletion undo, search, drafts, and private real-time updates.
+- [ ] Build the mobile/desktop interaction surfaces from the recording while preserving CHATIAMU styling.
+- [ ] Test ownership, 48-hour edits, separate pin/delete scopes, five-second undo, two-account sync, refresh, and responsive use; run project checks.
