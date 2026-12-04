@@ -613,6 +613,135 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_details: {
+        Row: {
+          answer_one: string
+          answer_three: string
+          answer_two: string
+          children: string
+          city: string
+          date_of_birth: string | null
+          drinking: string
+          education: string
+          exercise: string
+          family_plans: string
+          gender: string
+          height_cm: number | null
+          interests: string[]
+          occupation: string
+          pets: string
+          prompt_one: string
+          prompt_three: string
+          prompt_two: string
+          pronouns: string
+          relationship_goal: string
+          religion: string
+          smoking: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer_one?: string
+          answer_three?: string
+          answer_two?: string
+          children?: string
+          city?: string
+          date_of_birth?: string | null
+          drinking?: string
+          education?: string
+          exercise?: string
+          family_plans?: string
+          gender?: string
+          height_cm?: number | null
+          interests?: string[]
+          occupation?: string
+          pets?: string
+          prompt_one?: string
+          prompt_three?: string
+          prompt_two?: string
+          pronouns?: string
+          relationship_goal?: string
+          religion?: string
+          smoking?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answer_one?: string
+          answer_three?: string
+          answer_two?: string
+          children?: string
+          city?: string
+          date_of_birth?: string | null
+          drinking?: string
+          education?: string
+          exercise?: string
+          family_plans?: string
+          gender?: string
+          height_cm?: number | null
+          interests?: string[]
+          occupation?: string
+          pets?: string
+          prompt_one?: string
+          prompt_three?: string
+          prompt_two?: string
+          pronouns?: string
+          relationship_goal?: string
+          religion?: string
+          smoking?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_details_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_gallery: {
+        Row: {
+          created_at: string
+          file_name: string
+          file_size: number
+          id: string
+          media_type: string
+          storage_path: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          file_name: string
+          file_size: number
+          id?: string
+          media_type: string
+          storage_path: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          file_name?: string
+          file_size?: number
+          id?: string
+          media_type?: string
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_gallery_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profile_visit_preferences: {
         Row: {
           anonymous_browsing: boolean

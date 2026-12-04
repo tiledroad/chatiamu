@@ -120,6 +120,13 @@
       "when": 1796367673733,
       "tag": "0016_restrict_private_chat_name_tables",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796369876835,
+      "tag": "0017_premium_member_profiles",
+      "breakpoints": true
     }
   ]
 }

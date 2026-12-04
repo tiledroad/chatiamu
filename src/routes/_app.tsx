@@ -13,7 +13,6 @@ import {
   MapPin,
   MessageCircle,
   RotateCcw,
-  Copy,
   Search,
   Send,
   SlidersHorizontal,
@@ -31,9 +30,9 @@ import { IdentitySearchScreen } from "@/components/IdentitySearchScreen";
 import { AnonymousBrowsingSetting } from "@/components/AnonymousBrowsingSetting";
 import { MatchCelebrationScreen } from "@/components/MatchCelebrationScreen";
 import type { MutualMatchCelebration } from "@/components/MatchCelebrationScreen";
+import { DatingProfileEditor } from "@/components/DatingProfileEditor";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { UsernameField } from "@/components/UsernameField";
 import { loadChatData, saveChatPin, saveChatSortOrder } from "@/lib/chat-data";
 import type { SavedMessage } from "@/lib/chat-data";
 import { MessagingWorkspace } from "@/components/MessagingWorkspace";
@@ -503,11 +502,9 @@ function Index() {
     }
   }
 
-  async function saveProfile(event: SyntheticEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault();
+  async function saveProfile(): Promise<void> {
     if (chatAccount === null) {
-      setNotice("Sign in to save a member profile.");
-      return;
+      throw new Error("Sign in to save a member profile.");
     }
     try {
       const current = memberProfile ?? await ensureMemberProfile(chatAccount.id);
@@ -537,9 +534,10 @@ function Index() {
         }
         setProfilePhotoFile(null);
       }
-      setNotice("Your member profile was saved.");
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Your profile could not be saved.");
+      const message = error instanceof Error ? error.message : "Your profile could not be saved.";
+      setNotice(message);
+      throw new Error(message, { cause: error });
     }
   }
 
@@ -755,7 +753,7 @@ function Index() {
               onGenerateRecoveryCode={() => {
                 void handleCreateRecoveryCode();
               }}
-              onSave={(event) => { void saveProfile(event); }}
+              onSave={() => saveProfile()}
               onPremium={() => {
                 openPremium();
               }}
@@ -1321,7 +1319,7 @@ type ProfileScreenProps = {
   onProfilePhotoChange: (event: SyntheticEvent<HTMLInputElement>) => void;
   onCopyIdentity: (value: string, label: string) => void;
   onGenerateRecoveryCode: () => void;
-  onSave: (event: SyntheticEvent<HTMLFormElement>) => void;
+  onSave: () => Promise<void>;
   onPremium: () => void;
   onSignInToSync: () => void;
   onSignOut: () => void;
@@ -1365,134 +1363,21 @@ function ProfileScreen({
         </div>
       </div>
 
-      <div className="profile-editor-layout">
-        <form className="profile-editor" onSubmit={onSave}>
-          <div className="profile-editor-heading">
-            <div className="profile-photo-control">
-              {profilePhoto.length > 0 ? (
-                <img
-                  className="profile-placeholder-avatar profile-photo-preview"
-                  src={profilePhoto}
-                  alt={
-                    profileName.trim().length > 0
-                      ? `${profileName.trim()} profile photo`
-                      : "Your profile photo"
-                  }
-                />
-              ) : (
-                <div className="profile-placeholder-avatar" aria-hidden="true">
-                  {profileName.trim().length > 0 ? (
-                    <span>{profileName.trim().charAt(0).toUpperCase()}</span>
-                  ) : (
-                    <UserRound />
-                  )}
-                </div>
-              )}
-              <Input
-                id="profile-photo-input"
-                className="profile-photo-file"
-                type="file"
-                accept="image/jpeg,image/png,image/webp,image/heic"
-                aria-label="Choose your profile photo"
-                onChange={onProfilePhotoChange}
-              />
-              <label className="profile-photo-label" htmlFor="profile-photo-input">
-                {profilePhoto.length > 0 ? "Change photo" : "Add photo"}
-              </label>
-            </div>
-            <div>
-              <p className="eyebrow">START WITH YOU</p>
-              <h2>{profileName.trim().length > 0 ? profileName : "Your name"}</h2>
-              <p>Add a few details to make a connection feel more personal.</p>
-            </div>
-          </div>
-          {chatAccount !== null && memberProfile !== null ? (
-            <section className="identity-account-card" aria-label="Your CHATIAMU identity">
-              <p className="eyebrow">YOUR IDENTITY</p>
-              <div className="identity-copy-row">
-                <div>
-                  <span>Username</span>
-                  <strong>@{username}</strong>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Copy username"
-                  title="Copy username"
-                  onClick={() => {
-                    onCopyIdentity(username, "Username");
-                  }}
-                >
-                  <Copy aria-hidden="true" />
-                </Button>
-              </div>
-              <div className="identity-copy-row">
-                <div>
-                  <span>Permanent Chatiamu ID</span>
-                  <strong>{memberProfile.chatiamu_id}</strong>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Copy Chatiamu ID"
-                  title="Copy Chatiamu ID"
-                  onClick={() => {
-                    onCopyIdentity(memberProfile.chatiamu_id, "Chatiamu ID");
-                  }}
-                >
-                  <Copy aria-hidden="true" />
-                </Button>
-              </div>
-            </section>
-          ) : null}
-          <UsernameField
-            id="profile-username"
-            label="Username"
-            value={username}
-            currentUsername={memberProfile?.username ?? ""}
-            disabled={chatAccount === null}
-            onChange={onUsernameChange}
-          />
-          <div className="profile-field">
-            <label htmlFor="profile-name">Name</label>
-            <Input
-              id="profile-name"
-              type="text"
-              value={profileName}
-              onChange={(event) => {
-                onNameChange(event.currentTarget.value);
-              }}
-              placeholder="What should people call you?"
-            />
-          </div>
-          <div className="profile-field">
-            <label htmlFor="profile-bio">A little about you</label>
-            <Input
-              id="profile-bio"
-              type="text"
-              value={profileBio}
-              onChange={(event) => {
-                onBioChange(event.currentTarget.value);
-              }}
-              placeholder="A place, a passion, or a perfect Sunday…"
-            />
-          </div>
-          <div className="member-profile-visibility profile-discovery-setting">
-            <div>
-              <strong>Show me to members</strong>
-              <span>Only mutual likes open a conversation.</span>
-            </div>
-            <Switch
-              checked={discoverable}
-              disabled={chatAccount === null}
-              onCheckedChange={onDiscoverabilityChange}
-              aria-label="Show my profile to discoverable members"
-            />
-          </div>
-          <Button variant="brand" type="submit" className="profile-save">
-            Save profile
-          </Button>
-        </form>
+      <div className="profile-screen-stack">
+        <DatingProfileEditor
+          userId={chatAccount?.id ?? null}
+          profileName={profileName}
+          username={username}
+          profileBio={profileBio}
+          profilePhoto={profilePhoto}
+          memberProfile={memberProfile}
+          onNameChange={onNameChange}
+          onUsernameChange={onUsernameChange}
+          onBioChange={onBioChange}
+          onProfilePhotoChange={onProfilePhotoChange}
+          onCopyIdentity={onCopyIdentity}
+          onSaveBaseProfile={onSave}
+        />
 
         <div className="profile-side-content">
           <section className="premium-promo" aria-labelledby="premium-promo-title">
@@ -1513,6 +1398,18 @@ function ProfileScreen({
             <p className="eyebrow" id="profile-links-title">
               YOUR CHATIAMU
             </p>
+            <div className="member-profile-visibility profile-discovery-setting">
+              <div>
+                <strong>Show me to members</strong>
+                <span>Only mutual likes open a conversation.</span>
+              </div>
+              <Switch
+                checked={discoverable}
+                disabled={chatAccount === null}
+                onCheckedChange={onDiscoverabilityChange}
+                aria-label="Show my profile to discoverable members"
+              />
+            </div>
             <div className="appearance-setting">
               <div className="appearance-copy">
                 <span className="appearance-title">Dark mode</span>

@@ -97,3 +97,9 @@
 - [x] Search conversations by original or custom contact name, not message content.
 - [x] Add private, persistent custom names from chat profiles only after both participants have sent messages.
 - [x] Verify eligibility, privacy, saving, search and refresh with two temporary accounts; all 63 tests, database assertions and lint passed.
+
+## Premium dating profile editor
+
+- [x] Build an Edit/Preview profile experience matching the supplied recordings and CHATIAMU styling.
+- [x] Add persistent profile details, prompts, and an owner-secured gallery with separate limits of 10 photos and 10 videos.
+- [x] Verify upload limits, save/reload behavior, privacy, mobile/desktop layouts, 66 tests, and lint.

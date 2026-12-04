@@ -1,0 +1,731 @@
+.dating-profile-editor {
+  display: grid;
+  width: 100%;
+  max-width: 940px;
+  min-width: 0;
+  gap: 18px;
+  margin-inline: auto;
+  padding-bottom: 20px;
+  color: var(--foreground);
+}
+
+.profile-screen-stack {
+  display: grid;
+  min-width: 0;
+  gap: 24px;
+}
+
+.dating-profile-heading {
+  display: flex;
+  min-width: 0;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 4px 0 2px;
+}
+
+.dating-profile-heading > div:first-child {
+  min-width: 0;
+}
+
+.dating-profile-heading h2 {
+  margin: 4px 0 0;
+  font-size: 24px;
+  font-weight: 750;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.dating-profile-heading > div:first-child > p:last-child,
+.dating-section-heading > div > p:last-child {
+  margin: 6px 0 0;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.dating-profile-completion {
+  display: grid;
+  min-width: 82px;
+  gap: 2px;
+  justify-items: end;
+}
+
+.dating-profile-completion strong {
+  color: var(--primary);
+  font-size: 19px;
+  line-height: 1;
+}
+
+.dating-profile-completion > span {
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+
+.dating-profile-progress {
+  width: 78px;
+  height: 5px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  background: var(--secondary);
+  accent-color: var(--primary);
+}
+
+.dating-profile-progress::-webkit-progress-bar {
+  border-radius: 999px;
+  background: var(--secondary);
+}
+
+.dating-profile-progress::-webkit-progress-value {
+  border-radius: 999px;
+  background: var(--gradient-brand);
+}
+
+.dating-profile-progress::-moz-progress-bar {
+  border-radius: 999px;
+  background: var(--gradient-brand);
+}
+
+.dating-profile-tabs {
+  display: flex;
+  gap: 4px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dating-profile-tabs > [role="tab"] {
+  min-height: 40px;
+  gap: 8px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dating-profile-tabs svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dating-profile-form {
+  display: grid;
+  gap: 0;
+}
+
+.dating-profile-fields {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.dating-profile-section {
+  display: grid;
+  gap: 14px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.dating-section-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.dating-section-heading h3 {
+  margin: 4px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.dating-section-heading .eyebrow,
+.dating-profile-heading .eyebrow {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 9px;
+  font-weight: 750;
+}
+
+.dating-gallery-total,
+.dating-character-count {
+  flex: 0 0 auto;
+  padding-top: 3px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dating-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dating-main-photo,
+.dating-gallery-item,
+.dating-gallery-add {
+  position: relative;
+  display: grid;
+  min-width: 0;
+  aspect-ratio: 0.76;
+  overflow: hidden;
+  place-items: center;
+  border-radius: 8px;
+}
+
+.dating-main-photo {
+  background: var(--secondary);
+  cursor: pointer;
+}
+
+.dating-main-photo > img,
+.dating-gallery-item > img,
+.dating-gallery-item > video,
+.dating-preview-cover > img,
+.dating-preview-gallery > img,
+.dating-preview-gallery > video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.dating-main-photo-empty,
+.dating-preview-empty {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: var(--primary);
+}
+
+.dating-main-photo-empty svg {
+  width: 34px;
+  height: 34px;
+}
+
+.dating-main-photo-shade {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px;
+  background: color-mix(in oklab, var(--midnight-purple) 74%, transparent);
+  color: var(--dark-text-primary);
+  font-size: 10px;
+  text-align: center;
+}
+
+.dating-main-photo-shade svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+}
+
+.dating-gallery-item {
+  background: var(--secondary);
+}
+
+.dating-gallery-item > video {
+  background: var(--midnight-purple);
+}
+
+.dating-gallery-kind {
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  display: grid;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border: 1px solid color-mix(in oklab, var(--background) 70%, transparent);
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--midnight-purple) 58%, transparent);
+  color: var(--dark-text-primary);
+  pointer-events: none;
+}
+
+.dating-gallery-kind svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dating-gallery-remove {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid color-mix(in oklab, var(--background) 68%, transparent);
+  border-radius: 7px;
+  background: color-mix(in oklab, var(--midnight-purple) 62%, transparent);
+  color: var(--dark-text-primary);
+  opacity: 0.9;
+}
+
+.dating-gallery-remove:hover {
+  background: var(--destructive);
+  color: var(--destructive-foreground);
+}
+
+.dating-gallery-add {
+  min-height: 104px;
+  align-content: center;
+  justify-items: center;
+  gap: 7px;
+  padding: 10px 6px;
+  border: 1px dashed var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  white-space: normal;
+  text-align: center;
+}
+
+.dating-gallery-add:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: var(--accent);
+}
+
+.dating-gallery-add > svg {
+  width: 20px;
+  height: 20px;
+  color: var(--primary);
+}
+
+.dating-gallery-add strong {
+  font-size: 11px;
+}
+
+.dating-gallery-add > span {
+  color: var(--muted-foreground);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dating-gallery-note,
+.dating-field small {
+  margin: -4px 0 0;
+  color: var(--muted-foreground);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.dating-hidden-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.dating-fields-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+.dating-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: var(--foreground);
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.dating-field > input,
+.dating-field > textarea,
+.dating-select {
+  min-width: 0;
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 450;
+}
+
+.dating-select {
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid var(--input);
+  border-radius: 6px;
+  background: var(--background);
+}
+
+.dating-select:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.dating-field-wide {
+  grid-column: 1 / -1;
+}
+
+.dating-identity-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 0 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.dating-identity-value {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding-block: 6px;
+}
+
+.dating-identity-strip span {
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+
+.dating-identity-strip strong {
+  overflow-wrap: anywhere;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dating-identity-strip > button {
+  flex: 0 0 auto;
+}
+
+.dating-interest-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.dating-interest-chip {
+  max-width: 100%;
+  padding: 6px 10px;
+  border: 1px solid color-mix(in oklab, var(--primary) 18%, var(--border));
+  border-radius: 6px;
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.dating-prompt {
+  display: grid;
+  gap: 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.dating-profile-save-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 0;
+}
+
+.dating-profile-save-row > button {
+  min-height: 44px;
+  flex: 0 0 auto;
+  border-radius: 8px;
+  font-weight: 700;
+}
+
+.dating-save-status {
+  min-width: 0;
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.dating-sign-in-note {
+  margin: -8px 0 10px;
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.dating-profile-preview {
+  display: grid;
+  width: 100%;
+  max-width: 680px;
+  min-width: 0;
+  justify-self: center;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--card);
+  box-shadow: var(--surface-shadow);
+}
+
+.dating-preview-cover {
+  position: relative;
+  display: grid;
+  min-height: 360px;
+  aspect-ratio: 0.88;
+  max-height: 620px;
+  overflow: hidden;
+  background: var(--secondary);
+}
+
+.dating-preview-cover > img {
+  position: absolute;
+  inset: 0;
+}
+
+.dating-preview-empty svg {
+  width: 54px;
+  height: 54px;
+}
+
+.dating-preview-cover-copy {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  gap: 7px;
+  padding: 22px 18px 18px;
+  background: var(--photo-scrim);
+  color: var(--dark-text-primary);
+}
+
+.dating-preview-cover-copy .eyebrow {
+  margin: 0;
+  color: var(--dark-text-secondary);
+  font-size: 9px;
+}
+
+.dating-preview-cover-copy h3 {
+  margin: 0;
+  font-size: 27px;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.dating-preview-cover-copy > p:last-child {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--dark-text-secondary);
+  font-size: 12px;
+}
+
+.dating-preview-cover-copy > p:last-child svg {
+  width: 14px;
+  height: 14px;
+}
+
+.dating-preview-body {
+  display: grid;
+  gap: 0;
+  padding: 0 16px;
+}
+
+.dating-preview-goal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--border);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.dating-preview-goal svg {
+  width: 16px;
+  height: 16px;
+}
+
+.dating-preview-section {
+  display: grid;
+  gap: 12px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.dating-preview-section h4 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.dating-preview-section > p {
+  margin: 0;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.dating-preview-gallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dating-preview-gallery > img,
+.dating-preview-gallery > video {
+  aspect-ratio: 0.82;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--secondary);
+}
+
+.dating-preview-facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 14px;
+}
+
+.dating-preview-fact {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  padding: 11px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.dating-preview-fact > span {
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+
+.dating-preview-fact > strong {
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.dating-preview-prompt {
+  padding: 17px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.dating-preview-prompt > span {
+  color: var(--muted-foreground);
+  font-size: 11px;
+}
+
+.dating-preview-prompt > p {
+  margin: 7px 0 0;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.dating-preview-empty-copy,
+.dating-preview-loading {
+  display: flex;
+  min-height: 110px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  text-align: center;
+}
+
+.dating-preview-empty-copy p {
+  max-width: 280px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+.dating-preview-empty-copy svg {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  color: var(--primary);
+}
+
+.dark .dating-profile-editor .dating-field > input,
+.dark .dating-profile-editor .dating-field > textarea,
+.dark .dating-profile-editor .dating-select,
+.dark .dating-profile-editor .username-field input {
+  border-color: color-mix(in oklab, var(--soft-lavender) 20%, transparent);
+  background-color: var(--dark-background);
+  color: var(--dark-text-primary);
+}
+
+.dark .dating-profile-editor .dating-profile-tabs > [role="tab"] {
+  color: var(--dark-text-secondary);
+}
+
+.dark .dating-profile-editor .dating-profile-tabs > [aria-selected="true"] {
+  border: 1px solid color-mix(in oklab, var(--soft-lavender) 18%, transparent);
+  background: color-mix(in oklab, var(--royal-purple) 24%, var(--dark-background));
+  color: var(--dark-text-primary);
+}
+
+.dark .dating-profile-editor .dating-gallery-add {
+  border-color: color-mix(in oklab, var(--soft-lavender) 24%, transparent);
+  background: var(--dark-background);
+  color: var(--dark-text-secondary);
+}
+
+.dark .dating-profile-editor .dating-gallery-add > svg {
+  color: var(--lavender);
+}
+
+@media (min-width: 560px) {
+  .dating-gallery-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .dating-fields-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .dating-prompt {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    align-items: start;
+  }
+
+  .dating-profile-preview {
+    border-radius: 8px;
+  }
+}
+
+@media (min-width: 960px) {
+  .profile-screen-stack {
+    grid-template-columns: minmax(0, 1.55fr) minmax(250px, 0.65fr);
+    align-items: start;
+    gap: 28px;
+  }
+
+  .dating-profile-editor {
+    gap: 20px;
+  }
+
+  .dating-gallery-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .dating-profile-section {
+    padding-block: 24px;
+  }
+
+  .dating-preview-cover {
+    aspect-ratio: 1.05;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dating-profile-editor *,
+  .dating-profile-preview * {
+    scroll-behavior: auto;
+    transition-duration: 0.01ms;
+  }
+}

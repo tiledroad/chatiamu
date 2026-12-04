@@ -68,6 +68,7 @@ them unused.
 - Keep real one-to-one chat membership and match eligibility in shared conversation data, preserve legacy owner-only messages because they have no safe recipient mapping, and authorize every shared mutation in the database; separate personal/shared pins and deletes, and allow Delete for Everyone only for the sender to protect message ownership.
 - Coalesce real-time invalidations without dropping active-thread refresh intent when user and conversation events arrive together, so open chats stay synchronized.
 - Keep username sign-in, identity lookup, and recovery in dedicated server functions with database-enforced privacy and rate limits, so sensitive member data never enters public screens.
+- Keep profile editing and gallery persistence in dedicated profile modules with owner-only storage and table access, so personal profile details and media remain private.
 
 - Keep Likes inside the existing messaging workspace, derive Matched cards from authorized threads, and leave Portfolio empty until payments are requested, so navigation does not create a second messaging or payment system.
 - Handle failed lazy-module downloads and missing live-update factories in the persistent root shell through runtime, rejection, and preload listeners; parse string/serialized/cross-realm error messages and keep a session-scoped reload cooldown and full-page manual retry so recovery survives route-boundary failures without reload loops.
