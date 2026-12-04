@@ -2,6 +2,12 @@ export type ProfileVisitor =
   | { visitId: string; visitedAt: string; isAnonymous: true }
   | { visitId: string; visitedAt: string; isAnonymous: false; chatiamuId: string; displayName: string; avatarUrl: string | null };
 
+export type VisitorsFilter = "all" | "identified" | "anonymous";
+
+export function filterProfileVisitors(visitors: Array<ProfileVisitor>, filter: VisitorsFilter): Array<ProfileVisitor> {
+  return visitors.filter((visitor) => filter === "all" || (filter === "anonymous" ? visitor.isAnonymous : !visitor.isAnonymous));
+}
+
 export type VisitorSource = {
   visitId: string;
   visitedAt: string;

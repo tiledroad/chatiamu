@@ -35,6 +35,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 import { Button } from "@/components/ui/button";
 import { LikeProfileCard } from "@/components/LikeProfileCard";
 import { ProfileVisitors } from "@/components/ProfileVisitors";
+import type { VisitorsFilter } from "@/lib/profile-visitors";
 import { getLikeMemberIds } from "@/lib/likes-view";
 import type { LikesView } from "@/lib/likes-view";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -106,7 +107,7 @@ const QUICK_REACTIONS = ["❤️", "👍", "😂", "🔥", "🥰", "😮"];
 const MAX_FILE_SIZE = 50 * 1024 * 1024;
 const MESSAGE_PAGE_SIZE = 50;
 
-type WorkspaceTab = "chats" | "people" | "likes";
+type WorkspaceTab = "chats" | "people" | "likes" | "visitors";
 type LikesFilter = LikesView;
 type DeleteScope = "me" | "everyone";
 
@@ -273,6 +274,15 @@ function InboxTabs({
         Likes
         {incomingCount > 0 ? <span className="inbox-tab-count">{incomingCount}</span> : null}
       </Button>
+      <Button
+        variant="ghost"
+        role="tab"
+        aria-selected={current === "visitors"}
+        className={`inbox-tab${current === "visitors" ? " is-active" : ""}`}
+        onClick={() => { onChange("visitors"); }}
+      >
+        Visitors
+      </Button>
     </div>
   );
 }
@@ -410,7 +420,7 @@ export function MessagingWorkspace({
   const [status, setStatus] = useState("");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialSection);
   const [likesFilter, setLikesFilter] = useState<LikesFilter>("received");
-  const [showVisitors, setShowVisitors] = useState(false);
+  const [visitorsFilter, setVisitorsFilter] = useState<VisitorsFilter>("all");
   const [inboxFilter, setInboxFilter] = useState<"all" | "unread">("all");
   const [inboxSearch, setInboxSearch] = useState("");
   const [memberSearch, setMemberSearch] = useState("");
@@ -1767,7 +1777,7 @@ export function MessagingWorkspace({
   }
 
   return (
-    <section className="content-page inbox-page messaging-workspace" aria-label="Messages and likes">
+    <section className="content-page inbox-page messaging-workspace" aria-label="Messages, likes, and visitors">
       <div className="inbox-layout">
         <div className={`conversation-column${activeThreadId !== null || archiveOpen ? " is-hidden-mobile" : ""}`}>
           <div className="inbox-overview">
@@ -1945,18 +1955,16 @@ export function MessagingWorkspace({
 
           {activeTab === "likes" ? (
             <>
-              <div className="segmented-tabs messaging-like-tabs with-visitors" role="tablist" aria-label="Likes filter">
+              <div className="segmented-tabs messaging-like-tabs" role="tablist" aria-label="Likes filter">
                 {(["received", "matched", "sent"] satisfies Array<LikesFilter>).map((filter) => (
-                  <Button key={filter} variant={!showVisitors && likesFilter === filter ? "secondary" : "ghost"}
-                    className="segment-tab" role="tab" aria-selected={!showVisitors && likesFilter === filter}
-                    onClick={() => { setShowVisitors(false); setLikesFilter(filter); }}>
+                  <Button key={filter} variant={likesFilter === filter ? "secondary" : "ghost"}
+                    className="segment-tab" role="tab" aria-selected={likesFilter === filter}
+                    onClick={() => { setLikesFilter(filter); }}>
                     {filter === "received" ? "Received" : filter === "matched" ? "Matched" : "Sent"}
                   </Button>
                 ))}
-                <Button variant={showVisitors ? "secondary" : "ghost"} className="segment-tab" role="tab"
-                  aria-selected={showVisitors} onClick={() => { setShowVisitors(true); }}>Visitors</Button>
               </div>
-              {showVisitors ? <ProfileVisitors userId={userId} darkMode={darkMode} onOpenThread={onOpenThread} onMutualMatch={onMutualMatch} /> : likeProfiles.length > 0 ? (
+              {likeProfiles.length > 0 ? (
                 <div className="likes-grid messaging-likes-grid">
                   {likeProfiles.map((member) => (
                     <LikeProfileCard key={member.id} member={member} view={likesFilter}
@@ -1972,6 +1980,10 @@ export function MessagingWorkspace({
                 </div>
               )}
             </>
+          ) : null}
+          {activeTab === "visitors" ? (
+            <ProfileVisitors userId={userId} darkMode={darkMode} onOpenThread={onOpenThread}
+              onMutualMatch={onMutualMatch} filter={visitorsFilter} onFilterChange={setVisitorsFilter} />
           ) : null}
         </div>
 

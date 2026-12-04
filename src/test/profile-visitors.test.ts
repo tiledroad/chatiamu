@@ -1,8 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { redactProfileVisitor, visitTimeframe } from "@/lib/profile-visitors";
+import { filterProfileVisitors, redactProfileVisitor, visitTimeframe } from "@/lib/profile-visitors";
 
 const visitor = { visitId: "visit-1", visitedAt: "2026-12-04T06:00:00Z", isAnonymous: false,
   chatiamuId: "CHAB12345678", displayName: "Jane Doe", avatarUrl: "https://example.com/private-photo" };
+
+describe("visitor category filters", () => {
+  const identified = redactProfileVisitor(visitor);
+  const anonymous = redactProfileVisitor({ ...visitor, visitId: "anonymous-visit", isAnonymous: true });
+  const mixed = [anonymous, identified];
+
+  it("All preserves both identified and anonymous visits in their original order", () => {
+    expect(filterProfileVisitors(mixed, "all")).toEqual([anonymous, identified]);
+  });
+  it("Identified includes only identified visits", () => {
+    expect(filterProfileVisitors(mixed, "identified")).toEqual([identified]);
+  });
+  it("Anonymous includes only redacted anonymous visits", () => {
+    expect(filterProfileVisitors(mixed, "anonymous")).toEqual([
+      { visitId: "anonymous-visit", visitedAt: "2026-12-04T06:00:00Z", isAnonymous: true },
+    ]);
+  });
+});
 
 describe("profile visitor privacy", () => {
   it("returns profile name and main photo for a normal visitor", () => {

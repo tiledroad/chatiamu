@@ -81,3 +81,8 @@
 - [x] Add private visit tracking with per-visit anonymous snapshots and protected visitor reads.
 - [x] Add Visitors to Likes, normal visitor profile navigation, and anonymous browsing preference.
 - [x] Verify two-account visits, historical privacy, anonymous API redaction, mobile/dark appearance, lint and tests.
+
+## Visitors navigation and filters
+
+- [x] Move Visitors beside Chat and Likes, with independent All/Identified/Anonymous filters.
+- [x] Verify mixed and filtered visits, pagination, privacy, and mobile/desktop navigation; run lint and tests.

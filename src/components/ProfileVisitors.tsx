@@ -1,4 +1,4 @@
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import type { ReactElement } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
@@ -10,16 +10,19 @@ import type { MutualMatchCelebration } from "@/components/MatchCelebrationScreen
 import type { IdentityMemberProfile } from "@/lib/identity";
 import { viewIdentityProfile } from "@/lib/identity.functions";
 import { loadProfileVisitors } from "@/lib/profile-visitors.functions";
-import { visitTimeframe } from "@/lib/profile-visitors";
+import { filterProfileVisitors, visitTimeframe } from "@/lib/profile-visitors";
+import type { VisitorsFilter } from "@/lib/profile-visitors";
 
 type VisitorsProps = {
   userId: string;
   darkMode: boolean;
   onOpenThread: (threadId: string) => void;
   onMutualMatch: (match: MutualMatchCelebration) => void;
+  filter: VisitorsFilter;
+  onFilterChange: (filter: VisitorsFilter) => void;
 };
 
-function VisitorsList({ userId, darkMode, onOpenThread, onMutualMatch }: VisitorsProps): ReactElement {
+function VisitorsList({ userId, darkMode, onOpenThread, onMutualMatch, filter, onFilterChange }: VisitorsProps): ReactElement {
   const loadVisitors = useServerFn(loadProfileVisitors);
   const openProfile = useServerFn(viewIdentityProfile);
   const [selected, setSelected] = useState<IdentityMemberProfile | null>(null);
@@ -30,7 +33,14 @@ function VisitorsList({ userId, darkMode, onOpenThread, onMutualMatch }: Visitor
     initialPageParam: 0,
     getNextPageParam: (lastPage, pages) => lastPage.hasMore ? pages.length * 30 : undefined,
   });
-  const visitors = query.data?.pages.flatMap((page) => page.visitors) ?? [];
+  const visitors = filterProfileVisitors(query.data?.pages.flatMap((page) => page.visitors) ?? [], filter);
+  const { hasNextPage, isFetching, isError, fetchNextPage } = query;
+  // Search subsequent pages before declaring a filtered category empty.
+  useEffect(() => {
+    if (visitors.length === 0 && hasNextPage && !isFetching && !isError) {
+      void fetchNextPage();
+    }
+  }, [visitors.length, hasNextPage, isFetching, isError, fetchNextPage]);
 
   async function viewVisitor(chatiamuId: string): Promise<void> {
     if (opening !== null) { return; }
@@ -45,15 +55,23 @@ function VisitorsList({ userId, darkMode, onOpenThread, onMutualMatch }: Visitor
   }
 
   return <section className="profile-visitors" aria-label="Profile visitors">
+    <div className="segmented-tabs messaging-like-tabs" role="tablist" aria-label="Visitors filter">
+      {(["all", "identified", "anonymous"] satisfies Array<VisitorsFilter>).map((option) => (
+        <Button key={option} variant={filter === option ? "secondary" : "ghost"} className="segment-tab"
+          role="tab" aria-selected={filter === option} onClick={() => { onFilterChange(option); }}>
+          {option === "all" ? "All" : option === "identified" ? "Identified" : "Anonymous"}
+        </Button>
+      ))}
+    </div>
     <div className="visitor-list-heading"><h2>Profile visitors</h2>
       <Button variant="ghost" size="icon" aria-label="Refresh visitors" title="Refresh visitors"
         disabled={query.isFetching} onClick={() => { void query.refetch(); }}>
         <RotateCw aria-hidden="true" className={query.isFetching ? "messaging-spinner" : ""} />
       </Button>
     </div>
-    {query.isPending ? <div className="conversation-empty" role="status"><LoaderCircle className="messaging-spinner" /><p>Loading visitors…</p></div>
+    {query.isPending || (!query.isError && visitors.length === 0 && query.hasNextPage) ? <div className="conversation-empty" role="status"><LoaderCircle className="messaging-spinner" /><p>Loading visitors…</p></div>
       : query.isError ? <div className="conversation-empty" role="alert"><p>Visitors couldn’t be loaded</p><Button variant="outline" onClick={() => { void query.refetch(); }}>Try again</Button></div>
-      : visitors.length === 0 ? <div className="conversation-empty" role="status"><Eye aria-hidden="true" /><p>No visitors yet</p></div>
+      : visitors.length === 0 ? <div className="conversation-empty" role="status"><Eye aria-hidden="true" /><p>{filter === "all" ? "No visitors yet" : filter === "identified" ? "No identified visitors yet" : "No anonymous visitors yet"}</p></div>
       : <ul className="visitor-list">{visitors.map((visitor) => <li key={visitor.visitId} className="visitor-row">
         {visitor.isAnonymous ? <>
           <span className="visitor-avatar is-anonymous" aria-label="Anonymous visitor"><UserRound aria-hidden="true" /></span>
