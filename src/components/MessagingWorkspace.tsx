@@ -36,8 +36,8 @@ import { Button } from "@/components/ui/button";
 import { LikeProfileCard } from "@/components/LikeProfileCard";
 import { ProfileVisitors } from "@/components/ProfileVisitors";
 import type { VisitorsFilter } from "@/lib/profile-visitors";
-import { getLikeMemberIds } from "@/lib/likes-view";
-import type { LikesView } from "@/lib/likes-view";
+import { getLikeMemberIds, sortLikeMemberIds } from "@/lib/likes-view";
+import type { LikeSortOrder, LikesView } from "@/lib/likes-view";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -420,6 +420,7 @@ export function MessagingWorkspace({
   const [status, setStatus] = useState("");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialSection);
   const [likesFilter, setLikesFilter] = useState<LikesFilter>("received");
+  const [likesOrder, setLikesOrder] = useState<LikeSortOrder>("newest");
   const [visitorsFilter, setVisitorsFilter] = useState<VisitorsFilter>("all");
   const [inboxFilter, setInboxFilter] = useState<"all" | "unread">("all");
   const [inboxSearch, setInboxSearch] = useState("");
@@ -797,18 +798,23 @@ export function MessagingWorkspace({
   const incomingProfiles = snapshot?.incomingLikes ?? [];
   const outgoingLikeIds = new Set(snapshot?.outgoingLikeIds ?? []);
   const matchedIds = new Set(orderedThreads.map((thread) => thread.member.id));
-  const likeIds = new Set(getLikeMemberIds(
+  const likeIds = getLikeMemberIds(
     likesFilter,
     incomingProfiles.map((member) => member.id),
     snapshot?.outgoingLikeIds ?? [],
     orderedThreads.map((thread) => thread.member.id),
-  ));
+  );
+  const likeTimesById = likesFilter === "matched"
+    ? Object.fromEntries(orderedThreads.map((thread) => [thread.member.id, thread.matchedAt]))
+    : likesFilter === "received"
+      ? snapshot?.receivedLikeTimes ?? {}
+      : snapshot?.sentLikeTimes ?? {};
   const likeProfileById = new Map([
     ...incomingProfiles,
     ...(snapshot?.outgoingLikes ?? []),
     ...orderedThreads.map((thread) => thread.member),
   ].map((member) => [member.id, member]));
-  const likeProfiles = Array.from(likeIds).flatMap((id) => {
+  const likeProfiles = sortLikeMemberIds(likeIds, likeTimesById, likesOrder).flatMap((id) => {
     const member = likeProfileById.get(id);
     return member === undefined ? [] : [member];
   });
@@ -1955,14 +1961,28 @@ export function MessagingWorkspace({
 
           {activeTab === "likes" ? (
             <>
-              <div className="segmented-tabs messaging-like-tabs" role="tablist" aria-label="Likes filter">
-                {(["received", "matched", "sent"] satisfies Array<LikesFilter>).map((filter) => (
-                  <Button key={filter} variant={likesFilter === filter ? "secondary" : "ghost"}
-                    className="segment-tab" role="tab" aria-selected={likesFilter === filter}
-                    onClick={() => { setLikesFilter(filter); }}>
-                    {filter === "received" ? "Received" : filter === "matched" ? "Matched" : "Sent"}
-                  </Button>
-                ))}
+              <div className="likes-filter-row">
+                <div className="segmented-tabs messaging-like-tabs" role="tablist" aria-label="Likes filter">
+                  {(["received", "matched", "sent"] satisfies Array<LikesFilter>).map((filter) => (
+                    <Button key={filter} variant={likesFilter === filter ? "secondary" : "ghost"}
+                      className="segment-tab" role="tab" aria-selected={likesFilter === filter}
+                      onClick={() => { setLikesFilter(filter); }}>
+                      {filter === "received" ? "Received" : filter === "matched" ? "Matched" : "Sent"}
+                    </Button>
+                  ))}
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="inbox-filter-button"
+                      title="Sort likes by like time" aria-label="Sort likes by like time">
+                      <ListFilter aria-hidden="true" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="inbox-sort-menu">
+                    <DropdownMenuItem onSelect={() => { setLikesOrder("newest"); }}>Newest likes first</DropdownMenuItem>
+                    <DropdownMenuItem onSelect={() => { setLikesOrder("oldest"); }}>Oldest likes first</DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
               {likeProfiles.length > 0 ? (
                 <div className="likes-grid messaging-likes-grid">

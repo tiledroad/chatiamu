@@ -86,3 +86,8 @@
 
 - [x] Move Visitors beside Chat and Likes, with independent All/Identified/Anonymous filters.
 - [x] Verify mixed and filtered visits, pagination, privacy, and mobile/desktop navigation; run lint and tests.
+
+## Likes and visitors time filters
+
+- [x] Add a filter control to Likes and to Visitors for newest-first and oldest-first viewing.
+- [x] Keep visitor privacy unchanged while ordering visits at the database, and run lint and tests.

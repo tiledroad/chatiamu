@@ -7,12 +7,12 @@ import type { ProfileVisitor } from "@/lib/profile-visitors";
 
 export const loadProfileVisitors = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .validator((input) => z.object({ offset: z.number().int().min(0).max(10_000) }).parse(input))
+  .validator((input) => z.object({ offset: z.number().int().min(0).max(10_000), order: z.enum(["newest", "oldest"]) }).parse(input))
   .handler(async ({ data, context }): Promise<{ visitors: Array<ProfileVisitor>; hasMore: boolean }> => {
     setResponseHeader("Cache-Control", "no-store");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const result = await supabaseAdmin.rpc("profile_list_visitors_for_actor", {
-      _actor_id: context.userId, _offset: data.offset,
+      _actor_id: context.userId, _offset: data.offset, _newest_first: data.order === "newest",
     });
     if (result.error !== null) { throw new Error("Your visitors couldn’t be loaded. Please try again."); }
     const visitors = await Promise.all(result.data.slice(0, 30).map(async (row) => {

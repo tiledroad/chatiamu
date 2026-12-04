@@ -4816,6 +4816,13 @@
   }
 }
 
+.likes-filter-row,
+.visitor-filter-row { display: flex; align-items: center; gap: 8px; margin: 0 0 16px; }
+.likes-filter-row .messaging-like-tabs,
+.visitor-filter-row .messaging-like-tabs { flex: 1 1 auto; min-width: 0; margin: 0; }
+.likes-filter-row .inbox-filter-button,
+.visitor-filter-row .inbox-filter-button { flex: 0 0 auto; }
+
 .visitor-list-heading { display: flex; align-items: center; justify-content: space-between; padding: 22px 0 8px; }
 .visitor-list-heading h2 { font-size: 16px; font-weight: 700; color: var(--foreground); }
 .visitor-list-heading svg { width: 18px; height: 18px; }

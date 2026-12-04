@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterProfileVisitors, redactProfileVisitor, visitTimeframe } from "@/lib/profile-visitors";
+import { filterProfileVisitors, redactProfileVisitor, sortProfileVisitors, visitTimeframe } from "@/lib/profile-visitors";
 
 const visitor = { visitId: "visit-1", visitedAt: "2026-12-04T06:00:00Z", isAnonymous: false,
   chatiamuId: "CHAB12345678", displayName: "Jane Doe", avatarUrl: "https://example.com/private-photo" };
@@ -47,5 +47,25 @@ describe("profile visitor privacy", () => {
     expect(visitTimeframe("2026-12-04T06:00:00Z", now)).toBe("5 minutes ago");
     expect(visitTimeframe("2026-12-04T04:05:00Z", now)).toBe("2 hours ago");
     expect(visitTimeframe("2026-12-03T05:00:00Z", now)).toBe("Yesterday");
+  });
+});
+
+describe("visitor ordering", () => {
+  const older = redactProfileVisitor({ ...visitor, visitId: "older-visit", visitedAt: "2026-12-01T06:00:00Z" });
+  const newer = redactProfileVisitor({ ...visitor, visitId: "newer-visit", visitedAt: "2026-12-04T06:00:00Z" });
+  const anonymous = redactProfileVisitor({ ...visitor, visitId: "anonymous-visit", visitedAt: "2026-12-03T06:00:00Z", isAnonymous: true });
+
+  it("shows the newest visit first", () => {
+    expect(sortProfileVisitors([older, newer], "newest").map((item) => item.visitId))
+      .toEqual(["newer-visit", "older-visit"]);
+  });
+
+  it("shows the oldest visit first", () => {
+    expect(sortProfileVisitors([newer, older], "oldest").map((item) => item.visitId))
+      .toEqual(["older-visit", "newer-visit"]);
+  });
+
+  it("keeps anonymous visits redacted after sorting", () => {
+    expect(sortProfileVisitors([older, anonymous], "newest")).toEqual([anonymous, older]);
   });
 });

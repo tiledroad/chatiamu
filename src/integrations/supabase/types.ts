@@ -932,7 +932,7 @@ export type Database = {
         Returns: undefined
       }
       profile_list_visitors_for_actor: {
-        Args: { _actor_id: string; _offset?: number }
+        Args: { _actor_id: string; _newest_first?: boolean; _offset?: number }
         Returns: {
           avatar_path: string
           chatiamu_id: string

@@ -75,6 +75,8 @@ export type MessagingWorkspaceSnapshot = {
   incomingLikes: Array<MemberProfile>;
   outgoingLikes: Array<MemberProfile>;
   outgoingLikeIds: Array<string>;
+  receivedLikeTimes: Record<string, string>;
+  sentLikeTimes: Record<string, string>;
   pendingDeletions: Array<PendingDeletion>;
   sortOrder: "newest" | "oldest";
 };
@@ -255,8 +257,8 @@ export async function loadMessagingWorkspace(userId: string): Promise<MessagingW
       supabase.from("profiles").select("*").eq("id", userId).single(),
       supabase.from("chat_matches").select("user_one, user_two, thread_id, matched_at").eq("user_one", userId),
       supabase.from("chat_matches").select("user_one, user_two, thread_id, matched_at").eq("user_two", userId),
-      supabase.from("chat_likes").select("from_user_id").eq("to_user_id", userId),
-      supabase.from("chat_likes").select("to_user_id").eq("from_user_id", userId),
+      supabase.from("chat_likes").select("from_user_id, created_at").eq("to_user_id", userId),
+      supabase.from("chat_likes").select("to_user_id, created_at").eq("from_user_id", userId),
       supabase.from("chat_conversations").select("id, is_pinned, last_message_at").eq("user_id", userId),
       supabase.from("chat_thread_members").select("thread_id, last_read_at").eq("user_id", userId),
       supabase.from("chat_preferences").select("sort_order").eq("user_id", userId).maybeSingle(),
@@ -322,6 +324,15 @@ export async function loadMessagingWorkspace(userId: string): Promise<MessagingW
     throw new Error("Your likes could not be loaded.");
   }
 
+  const receivedLikeTimes: Record<string, string> = {};
+  for (const like of incomingResult.data ?? []) {
+    receivedLikeTimes[like.from_user_id] = like.created_at;
+  }
+  const sentLikeTimes: Record<string, string> = {};
+  for (const like of outgoingResult.data ?? []) {
+    sentLikeTimes[like.to_user_id] = like.created_at;
+  }
+
   const conversationById = new Map<string, { id: string; is_pinned: boolean; last_message_at: string }>();
   for (const conversation of conversationResult.data ?? []) {
     conversationById.set(conversation.id, conversation);
@@ -368,6 +379,8 @@ export async function loadMessagingWorkspace(userId: string): Promise<MessagingW
     incomingLikes: incomingProfilesResult.data ?? [],
     outgoingLikes: outgoingProfilesResult.data ?? [],
     outgoingLikeIds: outgoingIds,
+    receivedLikeTimes,
+    sentLikeTimes,
     pendingDeletions,
     sortOrder: preferenceResult.data?.sort_order === "oldest" ? "oldest" : "newest",
   };

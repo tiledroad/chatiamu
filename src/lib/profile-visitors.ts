@@ -4,6 +4,17 @@ export type ProfileVisitor =
 
 export type VisitorsFilter = "all" | "identified" | "anonymous";
 
+export type VisitorsOrder = "newest" | "oldest";
+
+export function sortProfileVisitors(
+  visitors: Array<ProfileVisitor>,
+  order: VisitorsOrder,
+): Array<ProfileVisitor> {
+  return visitors.toSorted((first, second) => (order === "newest"
+    ? second.visitedAt.localeCompare(first.visitedAt)
+    : first.visitedAt.localeCompare(second.visitedAt)));
+}
+
 export function filterProfileVisitors(visitors: Array<ProfileVisitor>, filter: VisitorsFilter): Array<ProfileVisitor> {
   return visitors.filter((visitor) => filter === "all" || (filter === "anonymous" ? visitor.isAnonymous : !visitor.isAnonymous));
 }

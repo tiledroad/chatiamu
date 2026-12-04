@@ -1,17 +1,18 @@
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import type { ReactElement } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { Eye, LoaderCircle, RotateCw, UserRound } from "lucide-react";
+import { Eye, ListFilter, LoaderCircle, RotateCw, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { IdentitySearchScreen } from "@/components/IdentitySearchScreen";
 import type { MutualMatchCelebration } from "@/components/MatchCelebrationScreen";
 import type { IdentityMemberProfile } from "@/lib/identity";
 import { viewIdentityProfile } from "@/lib/identity.functions";
 import { loadProfileVisitors } from "@/lib/profile-visitors.functions";
-import { filterProfileVisitors, visitTimeframe } from "@/lib/profile-visitors";
-import type { VisitorsFilter } from "@/lib/profile-visitors";
+import { filterProfileVisitors, sortProfileVisitors, visitTimeframe } from "@/lib/profile-visitors";
+import type { VisitorsFilter, VisitorsOrder } from "@/lib/profile-visitors";
 
 type VisitorsProps = {
   userId: string;
@@ -28,12 +29,16 @@ function VisitorsList({ userId, darkMode, onOpenThread, onMutualMatch, filter, o
   const [selected, setSelected] = useState<IdentityMemberProfile | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const [status, setStatus] = useState("");
-  const query = useInfiniteQuery({ queryKey: ["profile-visitors", userId],
-    queryFn: ({ pageParam }) => loadVisitors({ data: { offset: pageParam } }),
+  const [order, setOrder] = useState<VisitorsOrder>("newest");
+  const query = useInfiniteQuery({ queryKey: ["profile-visitors", userId, order],
+    queryFn: ({ pageParam }) => loadVisitors({ data: { offset: pageParam, order } }),
     initialPageParam: 0,
     getNextPageParam: (lastPage, pages) => lastPage.hasMore ? pages.length * 30 : undefined,
   });
-  const visitors = filterProfileVisitors(query.data?.pages.flatMap((page) => page.visitors) ?? [], filter);
+  const pages = query.data?.pages;
+  const visitors = useMemo(() => sortProfileVisitors(
+    filterProfileVisitors(pages?.flatMap((page) => page.visitors) ?? [], filter), order,
+  ), [pages, filter, order]);
   const { hasNextPage, isFetching, isError, fetchNextPage } = query;
   // Search subsequent pages before declaring a filtered category empty.
   useEffect(() => {
@@ -55,13 +60,27 @@ function VisitorsList({ userId, darkMode, onOpenThread, onMutualMatch, filter, o
   }
 
   return <section className="profile-visitors" aria-label="Profile visitors">
-    <div className="segmented-tabs messaging-like-tabs" role="tablist" aria-label="Visitors filter">
-      {(["all", "identified", "anonymous"] satisfies Array<VisitorsFilter>).map((option) => (
-        <Button key={option} variant={filter === option ? "secondary" : "ghost"} className="segment-tab"
-          role="tab" aria-selected={filter === option} onClick={() => { onFilterChange(option); }}>
-          {option === "all" ? "All" : option === "identified" ? "Identified" : "Anonymous"}
-        </Button>
-      ))}
+    <div className="visitor-filter-row">
+      <div className="segmented-tabs messaging-like-tabs" role="tablist" aria-label="Visitors filter">
+        {(["all", "identified", "anonymous"] satisfies Array<VisitorsFilter>).map((option) => (
+          <Button key={option} variant={filter === option ? "secondary" : "ghost"} className="segment-tab"
+            role="tab" aria-selected={filter === option} onClick={() => { onFilterChange(option); }}>
+            {option === "all" ? "All" : option === "identified" ? "Identified" : "Anonymous"}
+          </Button>
+        ))}
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="icon" className="inbox-filter-button"
+            title="Sort visitors by visit time" aria-label="Sort visitors by visit time">
+            <ListFilter aria-hidden="true" />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" className="inbox-sort-menu">
+          <DropdownMenuItem onSelect={() => { setOrder("newest"); }}>Newest visitors first</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => { setOrder("oldest"); }}>Oldest visitors first</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
     </div>
     <div className="visitor-list-heading"><h2>Profile visitors</h2>
       <Button variant="ghost" size="icon" aria-label="Refresh visitors" title="Refresh visitors"
