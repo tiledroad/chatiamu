@@ -1,5 +1,16 @@
+import { z } from "zod";
+
 const recoveryKey = "chatiamu:module-load-recovery";
 const recoveryCooldownMs = 60_000;
+export const moduleErrorMessage = z.union([
+  z.string(),
+  z.object({ message: z.string() }).transform((value) => value.message),
+]);
+
+export function getModuleLoadErrorMessage(error: Error | string): string {
+  const result = moduleErrorMessage.safeParse(error);
+  return result.success ? result.data : "";
+}
 
 export function isModuleLoadError(message: string): boolean {
   return /importing a module script failed|failed to fetch dynamically imported module|error loading dynamically imported module|failed to load module script|loading chunk [\w-]+ failed|no factory registered for module\s+\S+/iu.test(message);
@@ -51,12 +62,14 @@ export function listenForModuleLoadErrors(
     }
   };
   const onRejection = (event: PromiseRejectionEvent): void => {
-    if (event.reason instanceof Error && recover(event.reason.message)) {
+    const result = moduleErrorMessage.safeParse(event.reason);
+    if (result.success && recover(result.data)) {
       event.preventDefault();
     }
   };
   const onPreloadError = (event: Event): void => {
-    if ("payload" in event && event.payload instanceof Error && recover(event.payload.message)) {
+    const result = moduleErrorMessage.safeParse("payload" in event ? event.payload : null);
+    if (result.success && recover(result.data)) {
       event.preventDefault();
     }
   };

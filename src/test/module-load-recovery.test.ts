@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { isModuleLoadError, listenForModuleLoadErrors, recoverModuleLoad } from "@/lib/module-load-recovery";
+import { getModuleLoadErrorMessage, isModuleLoadError, listenForModuleLoadErrors, recoverModuleLoad } from "@/lib/module-load-recovery";
 
 describe("module download recovery", () => {
   beforeEach(() => {
@@ -69,5 +69,37 @@ describe("module download recovery", () => {
     stop();
     window.dispatchEvent(new ErrorEvent("error", { message, cancelable: true }));
     expect(recover).toHaveBeenCalledTimes(2);
+  });
+
+  it("recognizes module errors without the local Error prototype", () => {
+    const otherError = new TypeError("Importing a module script failed.");
+    Object.setPrototypeOf(otherError, null);
+    expect(otherError instanceof Error).toBe(false);
+    expect(getModuleLoadErrorMessage(otherError)).toBe("Importing a module script failed.");
+  });
+
+  it("recovers serialized and string rejection reasons", () => {
+    const recover = vi.fn<(message: string) => boolean>().mockReturnValue(true);
+    const stop = listenForModuleLoadErrors(window, recover);
+    const message = "Importing a module script failed.";
+    for (const reason of [message, { message }, { message: 123 }, null]) {
+      const event = new Event("unhandledrejection", { cancelable: true });
+      Object.defineProperty(event, "reason", { value: reason });
+      window.dispatchEvent(event);
+    }
+    expect(recover).toHaveBeenCalledTimes(2);
+    expect(recover).toHaveBeenLastCalledWith(message);
+    stop();
+  });
+
+  it("recovers a serialized preload failure", () => {
+    const recover = vi.fn<(message: string) => boolean>().mockReturnValue(true);
+    const stop = listenForModuleLoadErrors(window, recover);
+    const event = new Event("vite:preloadError", { cancelable: true });
+    Object.defineProperty(event, "payload", { value: { message: "Importing a module script failed." } });
+    window.dispatchEvent(event);
+    expect(recover).toHaveBeenCalledWith("Importing a module script failed.");
+    expect(event.defaultPrevented).toBe(true);
+    stop();
   });
 });

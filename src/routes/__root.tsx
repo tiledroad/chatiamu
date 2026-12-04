@@ -15,7 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerPwa } from "../lib/register-pwa";
 import { ChatiamuSplashScreen } from "@/components/ChatiamuSplashScreen";
 import { Button } from "@/components/ui/button";
-import { isModuleLoadError, listenForModuleLoadErrors, recoverBrowserModuleLoad } from "@/lib/module-load-recovery";
+import { moduleErrorMessage, isModuleLoadError, listenForModuleLoadErrors, recoverBrowserModuleLoad } from "@/lib/module-load-recovery";
 
 function NotFoundComponent() {
   return (
@@ -41,13 +41,13 @@ function NotFoundComponent() {
 
 function ErrorComponent({ error, reset }: ErrorComponentProps) {
   const router = useRouter();
-  const moduleLoadFailed = error instanceof Error && isModuleLoadError(error.message);
+  const parsedError = moduleErrorMessage.safeParse(error);
+  const errorMessage = parsedError.success ? parsedError.data : "";
+  const moduleLoadFailed = isModuleLoadError(errorMessage);
   useEffect(() => {
     reportLovableError(error, { boundary: "tanstack_root_error_component" });
-    if (error instanceof Error) {
-      recoverBrowserModuleLoad(error.message);
-    }
-  }, [error]);
+    recoverBrowserModuleLoad(errorMessage);
+  }, [error, errorMessage]);
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background px-4">
@@ -128,6 +128,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  useEffect(() => listenForModuleLoadErrors(window, recoverBrowserModuleLoad), []);
   return (
     <html lang="en">
       <head>
@@ -146,7 +147,6 @@ function RootComponent() {
   const [splashVisible, setSplashVisible] = useState(true);
 
   useEffect(() => {
-    const stopModuleLoadRecovery = listenForModuleLoadErrors(window, recoverBrowserModuleLoad);
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const splashDuration = reducedMotion ? 650 : 1900;
     const splashTimer = window.setTimeout(() => {
@@ -154,7 +154,6 @@ function RootComponent() {
     }, splashDuration);
     void registerPwa();
     return () => {
-      stopModuleLoadRecovery();
       window.clearTimeout(splashTimer);
     };
   }, []);
