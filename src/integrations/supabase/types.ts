@@ -39,6 +39,33 @@ export type Database = {
         }
         Relationships: []
       }
+      chat_custom_names: {
+        Row: {
+          custom_name: string
+          thread_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          custom_name: string
+          thread_id: string
+          user_id: string
+        }
+        Update: {
+          custom_name?: string
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_custom_names_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "chat_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_drafts: {
         Row: {
           body: string
@@ -421,6 +448,30 @@ export type Database = {
           },
         ]
       }
+      chat_name_senders: {
+        Row: {
+          thread_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          thread_id: string
+          user_id: string
+        }
+        Update: {
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chat_name_senders_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "chat_threads"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       chat_preferences: {
         Row: {
           sort_order: string
@@ -789,6 +840,14 @@ export type Database = {
           thread_id: string
         }[]
       }
+      chat_load_names_for_actor: {
+        Args: { _actor_id: string }
+        Returns: {
+          can_customize: boolean
+          custom_name: string
+          thread_id: string
+        }[]
+      }
       chat_mark_thread_delivered: {
         Args: { _thread_id: string }
         Returns: undefined
@@ -811,6 +870,10 @@ export type Database = {
       }
       chat_remove_attachment_for_actor: {
         Args: { _actor_id: string; _attachment_id: string }
+        Returns: undefined
+      }
+      chat_save_name_for_actor: {
+        Args: { _actor_id: string; _name: string; _thread_id: string }
         Returns: undefined
       }
       chat_set_message_pin: {

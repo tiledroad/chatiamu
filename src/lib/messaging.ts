@@ -9,6 +9,7 @@ import {
   finalizeAttachmentFn,
   getPendingDeletionsFn,
   likeIdentityMemberFn,
+  loadChatNamesFn,
   markThreadDeliveredFn,
   markThreadReadFn,
   removeAttachmentFn,
@@ -54,6 +55,8 @@ export type MessagePreview = Pick<
 
 export type ThreadSummary = {
   id: string;
+  customName: string | null;
+  canCustomizeName: boolean;
   matchedAt: string;
   member: MemberProfile;
   isPinned: boolean;
@@ -252,7 +255,7 @@ export async function updateMemberProfilePhoto(userId: string, file: File): Prom
 }
 
 export async function loadMessagingWorkspace(userId: string): Promise<MessagingWorkspaceSnapshot> {
-  const [profileResult, firstMatchResult, secondMatchResult, incomingResult, outgoingResult, conversationResult, memberResult, preferenceResult, pendingDeletions] =
+  const [profileResult, firstMatchResult, secondMatchResult, incomingResult, outgoingResult, conversationResult, memberResult, preferenceResult, pendingDeletions, chatNames] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", userId).single(),
       supabase.from("chat_matches").select("user_one, user_two, thread_id, matched_at").eq("user_one", userId),
@@ -263,6 +266,7 @@ export async function loadMessagingWorkspace(userId: string): Promise<MessagingW
       supabase.from("chat_thread_members").select("thread_id, last_read_at").eq("user_id", userId),
       supabase.from("chat_preferences").select("sort_order").eq("user_id", userId).maybeSingle(),
       getPendingDeletionsFn(),
+      loadChatNamesFn(),
     ]);
 
   if (
@@ -349,6 +353,7 @@ export async function loadMessagingWorkspace(userId: string): Promise<MessagingW
   }
 
   const threads = matches.flatMap((match) => {
+    const chatName = chatNames.find((entry) => entry.thread_id === match.thread_id);
     const memberId = match.user_one === userId ? match.user_two : match.user_one;
     const member = profileById.get(memberId);
     if (member === undefined) {
@@ -360,6 +365,8 @@ export async function loadMessagingWorkspace(userId: string): Promise<MessagingW
     return [
       {
         id: match.thread_id,
+        customName: chatName?.custom_name ?? null,
+        canCustomizeName: chatName?.can_customize ?? false,
         matchedAt: match.matched_at,
         member,
         isPinned: conversation?.is_pinned ?? false,

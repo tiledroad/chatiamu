@@ -1937,6 +1937,15 @@
   min-width: 0;
 }
 
+.chat-contact-profile {
+  min-width: 0;
+  height: auto;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 4px;
+  text-align: left;
+}
+
 .chat-back {
   display: none;
 }

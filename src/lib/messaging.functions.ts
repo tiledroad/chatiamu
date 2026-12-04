@@ -9,6 +9,32 @@ const deleteScopeSchema = z.enum(["me", "everyone"]);
 const mediaTypeSchema = z.enum(["image", "video", "audio"]);
 const messageTypeSchema = z.enum(["text", "image", "video", "audio"]);
 
+export const loadChatNamesFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }): Promise<Array<{ thread_id: string; custom_name: string | null; can_customize: boolean }>> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const result = await supabaseAdmin.rpc("chat_load_names_for_actor", { _actor_id: context.userId });
+    if (result.error !== null) {
+      throw new Error("Your chat names could not be loaded.");
+    }
+    return result.data;
+  });
+
+export const saveChatNameFn = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.object({ threadId: uuidSchema, name: z.string().trim().max(80) }).parse(input))
+  .handler(async ({ data, context }): Promise<void> => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const result = await supabaseAdmin.rpc("chat_save_name_for_actor", {
+      _actor_id: context.userId,
+      _thread_id: data.threadId,
+      _name: data.name,
+    });
+    if (result.error !== null) {
+      throw new Error("This name could not be saved. Both people must have sent a message first.");
+    }
+  });
+
 export type ServerPendingDeletion = {
   messageId: string;
   threadId: string;

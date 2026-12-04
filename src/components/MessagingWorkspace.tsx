@@ -59,6 +59,8 @@ import { Switch } from "@/components/ui/switch";
 import { UsernameField } from "@/components/UsernameField";
 import { supabase } from "@/integrations/supabase/client";
 import { searchIdentityProfile } from "@/lib/identity.functions";
+import { saveChatNameFn } from "@/lib/messaging.functions";
+import { chatContactName, matchesChatName } from "@/lib/chat-names";
 import type { MutualMatchCelebration } from "@/components/MatchCelebrationScreen";
 import type { IdentityMemberProfile } from "@/lib/identity";
 import {
@@ -414,6 +416,12 @@ export function MessagingWorkspace({
   darkMode,
 }: MessagingWorkspaceProps): ReactElement {
   const searchIdentity = useServerFn(searchIdentityProfile);
+  const saveChatName = useServerFn(saveChatNameFn);
+  const [contactProfileOpen, setContactProfileOpen] = useState(false);
+  const [editingContactName, setEditingContactName] = useState(false);
+  const [contactNameDraft, setContactNameDraft] = useState("");
+  const [savingContactName, setSavingContactName] = useState(false);
+  const [contactNameError, setContactNameError] = useState("");
   const [snapshot, setSnapshot] = useState<MessagingWorkspaceSnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [working, setWorking] = useState(false);
@@ -787,12 +795,7 @@ export function MessagingWorkspace({
   );
   const activeThread = orderedThreads.find((thread) => thread.id === activeThreadId) ?? null;
   const displayedThreads = orderedThreads.filter((thread) => {
-    const query = inboxSearch.trim().toLowerCase();
-    const matchesText =
-      query.length === 0 ||
-      `${thread.member.display_name} ${thread.member.username} ${previewText(thread.lastMessage)}`
-        .toLowerCase()
-        .includes(query);
+    const matchesText = matchesChatName(thread, inboxSearch);
     return matchesText && (inboxFilter === "all" || thread.unread);
   });
   const incomingProfiles = snapshot?.incomingLikes ?? [];
@@ -1676,10 +1679,10 @@ export function MessagingWorkspace({
           aria-pressed={activeThreadId === thread.id}
           onClick={() => { onOpenThread(thread.id); }}
         >
-          <MemberAvatar name={thread.member.display_name} />
+          <MemberAvatar name={chatContactName(thread)} />
           <span className="conversation-copy">
             <span className="conversation-title">
-              {thread.member.display_name}
+              {chatContactName(thread)}
               {isPinned ? <Pin className="conversation-pin-indicator" aria-label="Pinned" /> : null}
               {thread.unread ? <span className="unread-dot" aria-label="Unread" /> : null}
             </span>
@@ -1795,14 +1798,13 @@ export function MessagingWorkspace({
             {activeTab === "chats" ? (
               <>
                 <div className="inbox-search">
-                  <span className="inbox-search-badge">VIP</span>
                   <Search aria-hidden="true" />
                   <Input
                     className="inbox-search-input"
                     value={inboxSearch}
                     onChange={(event) => { setInboxSearch(event.currentTarget.value); }}
-                    placeholder={`Search ${orderedThreads.length} ${orderedThreads.length === 1 ? "match" : "matches"}`}
-                    aria-label="Search matches"
+                    placeholder="Search chats by name"
+                    aria-label="Search chats by name"
                   />
                   {inboxSearch.length > 0 ? (
                     <Button
@@ -2055,17 +2057,24 @@ export function MessagingWorkspace({
             <div className="empty-chat"><p>This conversation is not available to your account.</p></div>
           </section>
         ) : (
-          <section className="chat-panel" aria-label={`Conversation with ${activeThread.member.display_name}`}>
+          <section className="chat-panel" aria-label={`Conversation with ${chatContactName(activeThread)}`}>
             <header className="chat-header">
               <div className="chat-contact">
                 <Button variant="ghost" size="icon" className="header-icon chat-back" aria-label="Back to messages" onClick={() => { onOpenThread(null); }}>
                   <ArrowLeft aria-hidden="true" />
                 </Button>
+                <Button variant="ghost" className="chat-contact-profile" aria-label="Open chat profile" onClick={() => {
+                  setContactNameDraft(activeThread.customName ?? "");
+                  setEditingContactName(false);
+                  setContactNameError("");
+                  setContactProfileOpen(true);
+                }}>
                 <MemberAvatar name={activeThread.member.display_name} />
                 <div className="chat-contact-copy">
-                  <h2>{activeThread.member.display_name}</h2>
+                  <h2>{chatContactName(activeThread)}</h2>
                   <p><span className="chat-presence-dot" />Matched on {messageDay(activeThread.matchedAt)}</p>
                 </div>
+                </Button>
               </div>
               <div className="chat-header-actions">
                 <Button
@@ -2296,6 +2305,48 @@ export function MessagingWorkspace({
           </Button>
         </div>
       ) : null}
+
+      <Dialog open={contactProfileOpen && activeThread !== null} onOpenChange={setContactProfileOpen}>
+        <DialogContent className="messaging-dialog">
+          {activeThread === null ? null : <>
+            <DialogHeader>
+              <DialogTitle>{chatContactName(activeThread)}</DialogTitle>
+              <DialogDescription>@{activeThread.member.username}</DialogDescription>
+            </DialogHeader>
+            <MemberAvatar name={activeThread.member.display_name} />
+            {activeThread.customName === null ? null : <p className="text-muted-foreground">{activeThread.member.display_name}</p>}
+            {activeThread.member.bio.length > 0 ? <p>{activeThread.member.bio}</p> : null}
+            {activeThread.canCustomizeName ? (
+              editingContactName ? <form className="grid gap-3" onSubmit={(event) => {
+                event.preventDefault();
+                if (savingContactName) { return; }
+                setSavingContactName(true);
+                setContactNameError("");
+                void saveChatName({ data: { threadId: activeThread.id, name: contactNameDraft } })
+                  .then(() => {
+                    setSnapshot((current) => current === null ? current : {
+                      ...current,
+                      threads: current.threads.map((thread) => thread.id === activeThread.id ? { ...thread, customName: contactNameDraft.trim() || null } : thread),
+                    });
+                    setEditingContactName(false);
+                    return null;
+                  })
+                  .catch(() => { setContactNameError("Your custom name could not be saved. Please try again."); })
+                  .finally(() => { setSavingContactName(false); });
+              }}>
+                <label htmlFor="chat-custom-name" className="text-sm font-semibold">Customise name</label>
+                <Input id="chat-custom-name" value={contactNameDraft} maxLength={80} placeholder={activeThread.member.display_name} onChange={(event) => { setContactNameDraft(event.currentTarget.value); }} />
+                <p className="text-sm text-muted-foreground">Only you see this name. Leave it empty to use their profile name.</p>
+                {contactNameError.length > 0 ? <p role="alert" className="text-sm text-destructive">{contactNameError}</p> : null}
+                <DialogFooter>
+                  <Button type="button" variant="ghost" disabled={savingContactName} onClick={() => { setEditingContactName(false); }}>Cancel</Button>
+                  <Button type="submit" variant="brand" disabled={savingContactName}>{savingContactName ? "Saving…" : "Save name"}</Button>
+                </DialogFooter>
+              </form> : <Button variant="outline" onClick={() => { setContactNameDraft(activeThread.customName ?? ""); setEditingContactName(true); }}><Pencil aria-hidden="true" />Customise name</Button>
+            ) : null}
+          </>}
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={profileDialogOpen} onOpenChange={setProfileDialogOpen}>
         <DialogContent className="messaging-dialog">

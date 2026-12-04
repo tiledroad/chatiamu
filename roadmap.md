@@ -91,3 +91,9 @@
 
 - [x] Add a filter control to Likes and to Visitors for newest-first and oldest-first viewing.
 - [x] Keep visitor privacy unchanged while ordering visits at the database, and run lint and tests.
+
+## Chat names and inbox search
+
+- [x] Search conversations by original or custom contact name, not message content.
+- [x] Add private, persistent custom names from chat profiles only after both participants have sent messages.
+- [x] Verify eligibility, privacy, saving, search and refresh with two temporary accounts; all 63 tests, database assertions and lint passed.
