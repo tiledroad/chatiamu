@@ -28,6 +28,8 @@ import { ChatAuthGate } from "@/components/ChatAuthGate";
 import { ChatiamuMark } from "@/components/ChatiamuMark";
 import { IdentityRecoveryDialog } from "@/components/IdentityRecoveryDialog";
 import { IdentitySearchScreen } from "@/components/IdentitySearchScreen";
+import { MatchCelebrationScreen } from "@/components/MatchCelebrationScreen";
+import type { MutualMatchCelebration } from "@/components/MatchCelebrationScreen";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { UsernameField } from "@/components/UsernameField";
@@ -169,6 +171,7 @@ function Index() {
   const [profilePhoto, setProfilePhoto] = useState("");
   const [profilePhotoFile, setProfilePhotoFile] = useState<File | null>(null);
   const [recoveryCode, setRecoveryCode] = useState<string | null>(null);
+  const [mutualMatch, setMutualMatch] = useState<MutualMatchCelebration | null>(null);
   const [darkMode, setDarkMode] = useState(false);
   const [notice, setNotice] = useState("");
   const generateRecoveryCode = useServerFn(createAccountRecoveryCode);
@@ -364,11 +367,22 @@ function Index() {
 
   function decideOnProfile(liked: boolean, special: boolean = false): void {
     const alreadyLiked = likedIds.includes(activeProfile.id);
+    const alreadyLikedViewer = incomingProfiles.some((profile) => profile.id === activeProfile.id);
     if (liked) {
       setLikedIds((current) =>
         current.includes(activeProfile.id) ? current : [...current, activeProfile.id],
       );
-      setNotice(`${special ? "Special like" : "Like"} sent to ${activeProfile.name}.`);
+      if (alreadyLikedViewer) {
+        setMutualMatch({
+          threadId: null,
+          memberName: activeProfile.name,
+          memberChatiamuId: null,
+          memberPhotoUrl: activeProfile.photo,
+        });
+        setNotice("");
+      } else {
+        setNotice(`${special ? "Special like" : "Like"} sent to ${activeProfile.name}.`);
+      }
     } else {
       setNotice(`You passed on ${activeProfile.name}.`);
     }
@@ -618,6 +632,9 @@ function Index() {
                 onOpenThread={(threadId) => {
                   openThread(threadId);
                 }}
+                onMutualMatch={(match) => {
+                  setMutualMatch(match);
+                }}
               />
             )
           ) : (
@@ -677,6 +694,9 @@ function Index() {
                 legacyMessages={sentMessages}
                 legacyLoading={chatDataLoading}
                 onOpenThread={openThread}
+                onMutualMatch={(match) => {
+                  setMutualMatch(match);
+                }}
                 onToggleConversationPin={(threadId) => {
                   void togglePinnedConversation(threadId);
                 }}
@@ -763,6 +783,28 @@ function Index() {
           code={recoveryCode}
           onClose={() => {
             setRecoveryCode(null);
+          }}
+        />
+      )}
+      {mutualMatch === null ? null : (
+        <MatchCelebrationScreen
+          match={mutualMatch}
+          viewerName={profileName.trim() || "You"}
+          viewerPhotoUrl={profilePhoto.length > 0 ? profilePhoto : null}
+          onBack={() => {
+            setMutualMatch(null);
+            clearNavigationState();
+            navigateToTab("meet");
+          }}
+          onChat={() => {
+            const targetThreadId = mutualMatch.threadId;
+            setMutualMatch(null);
+            if (targetThreadId === null) {
+              clearNavigationState();
+              navigateToTab("messages");
+            } else {
+              openThread(targetThreadId);
+            }
           }}
         />
       )}

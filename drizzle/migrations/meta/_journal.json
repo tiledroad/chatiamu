@@ -85,6 +85,13 @@
       "when": 1796313979625,
       "tag": "0011_tighten_identity_lookup_limits",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796362200051,
+      "tag": "0012_harden_chat_and_identity_rpc_execution",
+      "breakpoints": true
     }
   ]
 }

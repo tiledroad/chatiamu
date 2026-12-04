@@ -64,3 +64,14 @@
 - [x] Replace the sign-in screen with username/password registration and login, plus one-time recovery codes for password resets.
 - [x] Add exact username/ID search from Meet, a real member profile view, and server-enforced search privacy and rate limits.
 - [x] Verify registration, username rules, stable IDs, recovery, both search modes, privacy changes, and responsive navigation; run project checks.
+
+## Database security hardening
+
+- [x] Move internal chat visibility checks out of the public API and route signed-in chat/like actions through verified server endpoints.
+- [x] Verify zero database security warnings and test signed-in chat/like operations.
+
+## Mutual-match celebration screen
+
+- [x] Build the instant mutual-match celebration screen matching CHATIAMU’s light (white) and dark (purple) palette with overlapping framed profile cards, Back to Meet, and Let’s chat actions.
+- [x] Trigger the mutual-match screen automatically from every like flow when a like completes a mutual match (Meet/Discover, Likes Received, and Search/Profile).
+- [x] Verify light/dark appearance, Back and Let’s chat navigation, and run lint and tests.

@@ -217,7 +217,8 @@ export const registerUsernameAccount = createServerFn({ method: "POST" })
     try {
       const signedIn = await signInWithEmailAlias(url, publishableKey, internalEmail, data.password);
       const recovery = await createRecoveryMaterial();
-      const stored = await signedIn.client.rpc("identity_store_recovery_code", {
+      const stored = await supabaseAdmin.rpc("identity_store_recovery_code_for_user", {
+        _user_id: created.data.user.id,
         _code_hash: recovery.hash,
       });
       if (stored.error !== null) {
@@ -352,7 +353,9 @@ export const createAccountRecoveryCode = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
     const recovery = await createRecoveryMaterial();
-    const stored = await context.supabase.rpc("identity_store_recovery_code", {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const stored = await supabaseAdmin.rpc("identity_store_recovery_code_for_user", {
+      _user_id: context.userId,
       _code_hash: recovery.hash,
     });
     if (stored.error !== null) {

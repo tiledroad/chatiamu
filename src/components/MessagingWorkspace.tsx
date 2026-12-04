@@ -57,6 +57,7 @@ import { Switch } from "@/components/ui/switch";
 import { UsernameField } from "@/components/UsernameField";
 import { supabase } from "@/integrations/supabase/client";
 import { searchIdentityProfile } from "@/lib/identity.functions";
+import type { MutualMatchCelebration } from "@/components/MatchCelebrationScreen";
 import type { IdentityMemberProfile } from "@/lib/identity";
 import {
   attachToMessage,
@@ -117,6 +118,7 @@ type MessagingWorkspaceProps = {
   legacyMessages: Array<SavedMessage>;
   legacyLoading: boolean;
   onOpenThread: (threadId: string | null) => void;
+  onMutualMatch: (match: MutualMatchCelebration) => void;
   onToggleConversationPin: (threadId: string) => void;
   onSortOrderChange: (sortOrder: "newest" | "oldest") => void;
   onProfileChange: (profile: MemberProfile) => void;
@@ -392,6 +394,7 @@ export function MessagingWorkspace({
   legacyMessages,
   legacyLoading,
   onOpenThread,
+  onMutualMatch,
   onToggleConversationPin,
   onSortOrderChange,
   onProfileChange,
@@ -860,11 +863,17 @@ export function MessagingWorkspace({
     try {
       const chatiamuId = "chatiamuId" in member ? member.chatiamuId : member.chatiamu_id;
       const displayName = "displayName" in member ? member.displayName : member.display_name;
+      const memberPhotoUrl = "avatarUrl" in member ? member.avatarUrl : null;
       const result = await likeMemberByChatiamuId(chatiamuId);
       await refreshWorkspace();
       if (result.matched && result.threadId !== null) {
         setStatus(`You and ${displayName} matched. Say hello whenever you’re ready.`);
-        onOpenThread(result.threadId);
+        onMutualMatch({
+          threadId: result.threadId,
+          memberName: displayName,
+          memberChatiamuId: chatiamuId,
+          memberPhotoUrl,
+        });
       } else {
         setStatus(`Like sent to ${displayName}. A match opens chat for both of you.`);
       }

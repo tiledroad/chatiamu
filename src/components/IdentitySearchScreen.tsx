@@ -5,19 +5,22 @@ import { ArrowLeft, ArrowUpRight, Copy, Heart, LoaderCircle, Search, UserRound, 
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { supabase } from "@/integrations/supabase/client";
+import { likeIdentityMemberFn } from "@/lib/messaging.functions";
 import { copyToClipboard } from "@/lib/clipboard";
 import type { IdentityMemberProfile } from "@/lib/identity";
 import { loadIdentityProfile, searchIdentityProfile } from "@/lib/identity.functions";
+import type { MutualMatchCelebration } from "@/components/MatchCelebrationScreen";
 
 type IdentitySearchScreenProps = {
   onBack: () => void;
   onOpenThread: (threadId: string) => void;
+  onMutualMatch: (match: MutualMatchCelebration) => void;
 };
 
 export function IdentitySearchScreen({
   onBack,
   onOpenThread,
+  onMutualMatch,
 }: IdentitySearchScreenProps): ReactElement {
   const searchMember = useServerFn(searchIdentityProfile);
   const loadMember = useServerFn(loadIdentityProfile);
@@ -73,14 +76,22 @@ export function IdentitySearchScreen({
     setWorking(true);
     setStatus("");
     try {
-      const response = await supabase.rpc("identity_like_member", {
-        _target_chatiamu_id: member.chatiamuId,
+      const match = await likeIdentityMemberFn({
+        data: { targetChatiamuId: member.chatiamuId },
       });
-      const match = response.data?.[0];
-      if (response.error !== null || match === undefined) {
-        setStatus("This member isn’t available for a new connection right now.");
-      } else if (match.matched && match.thread_id !== null) {
-        onOpenThread(match.thread_id);
+      if (match.matched && match.threadId !== null) {
+        setSelectedMember({ ...member, isLiked: true, isMatched: true, matchThreadId: match.threadId });
+        setResult((current) =>
+          current?.chatiamuId === member.chatiamuId
+            ? { ...current, isLiked: true, isMatched: true, matchThreadId: match.threadId }
+            : current,
+        );
+        onMutualMatch({
+          threadId: match.threadId,
+          memberName: member.displayName,
+          memberChatiamuId: member.chatiamuId,
+          memberPhotoUrl: member.avatarUrl,
+        });
       } else {
         setSelectedMember({ ...member, isLiked: true });
         setResult((current) =>

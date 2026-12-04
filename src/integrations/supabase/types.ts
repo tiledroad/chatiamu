@@ -620,6 +620,17 @@ export type Database = {
         }
         Returns: string
       }
+      chat_add_attachment_for_actor: {
+        Args: {
+          _actor_id: string
+          _file_name: string
+          _file_size: number
+          _media_type: string
+          _message_id: string
+          _storage_path: string
+        }
+        Returns: string
+      }
       chat_can_select_message: {
         Args: { _message_id: string }
         Returns: boolean
@@ -636,12 +647,33 @@ export type Database = {
         }
         Returns: string
       }
+      chat_create_message_for_actor: {
+        Args: {
+          _actor_id: string
+          _body: string
+          _forwarded_from_name?: string
+          _forwarded_from_sent_at?: string
+          _message_id: string
+          _message_type?: string
+          _reply_to_message_id?: string
+          _thread_id: string
+        }
+        Returns: string
+      }
       chat_delete_message: {
         Args: { _message_id: string; _scope: string }
         Returns: string
       }
+      chat_delete_message_for_actor: {
+        Args: { _actor_id: string; _message_id: string; _scope: string }
+        Returns: string
+      }
       chat_edit_message: {
         Args: { _body: string; _message_id: string }
+        Returns: undefined
+      }
+      chat_edit_message_for_actor: {
+        Args: { _actor_id: string; _body: string; _message_id: string }
         Returns: undefined
       }
       chat_emit_thread_change: {
@@ -653,8 +685,21 @@ export type Database = {
         Args: { _attachment_id: string }
         Returns: undefined
       }
+      chat_finalize_attachment_for_actor: {
+        Args: { _actor_id: string; _attachment_id: string }
+        Returns: undefined
+      }
       chat_get_pending_deletions: {
         Args: Record<PropertyKey, never>
+        Returns: {
+          delete_scope: string
+          message_id: string
+          thread_id: string
+          undo_until: string
+        }[]
+      }
+      chat_get_pending_deletions_for_actor: {
+        Args: { _actor_id: string }
         Returns: {
           delete_scope: string
           message_id: string
@@ -673,28 +718,69 @@ export type Database = {
           thread_id: string
         }[]
       }
+      chat_like_member_for_actor: {
+        Args: { _actor_id: string; _target_user_id: string }
+        Returns: {
+          matched: boolean
+          thread_id: string
+        }[]
+      }
       chat_mark_thread_delivered: {
         Args: { _thread_id: string }
+        Returns: undefined
+      }
+      chat_mark_thread_delivered_for_actor: {
+        Args: { _actor_id: string; _thread_id: string }
         Returns: undefined
       }
       chat_mark_thread_read: {
         Args: { _thread_id: string }
         Returns: undefined
       }
+      chat_mark_thread_read_for_actor: {
+        Args: { _actor_id: string; _thread_id: string }
+        Returns: undefined
+      }
       chat_remove_attachment: {
         Args: { _attachment_id: string }
+        Returns: undefined
+      }
+      chat_remove_attachment_for_actor: {
+        Args: { _actor_id: string; _attachment_id: string }
         Returns: undefined
       }
       chat_set_message_pin: {
         Args: { _message_id: string; _pinned: boolean; _scope: string }
         Returns: undefined
       }
+      chat_set_message_pin_for_actor: {
+        Args: {
+          _actor_id: string
+          _message_id: string
+          _pinned: boolean
+          _scope: string
+        }
+        Returns: undefined
+      }
       chat_toggle_reaction: {
         Args: { _active: boolean; _emoji: string; _message_id: string }
         Returns: undefined
       }
+      chat_toggle_reaction_for_actor: {
+        Args: {
+          _active: boolean
+          _actor_id: string
+          _emoji: string
+          _message_id: string
+        }
+        Returns: undefined
+      }
       chat_undo_message_deletion: {
         Args: { _message_id: string; _scope: string }
+        Returns: boolean
+      }
+      chat_undo_message_deletion_for_actor: {
+        Args: { _actor_id: string; _message_id: string; _scope: string }
         Returns: boolean
       }
       identity_claim_recovery_code: {
@@ -746,6 +832,13 @@ export type Database = {
           thread_id: string
         }[]
       }
+      identity_like_member_for_actor: {
+        Args: { _actor_id: string; _target_chatiamu_id: string }
+        Returns: {
+          matched: boolean
+          thread_id: string
+        }[]
+      }
       identity_release_recovery_code: {
         Args: { _claim_id: string }
         Returns: undefined
@@ -768,6 +861,10 @@ export type Database = {
       }
       identity_store_recovery_code: {
         Args: { _code_hash: string }
+        Returns: undefined
+      }
+      identity_store_recovery_code_for_user: {
+        Args: { _code_hash: string; _user_id: string }
         Returns: undefined
       }
     }

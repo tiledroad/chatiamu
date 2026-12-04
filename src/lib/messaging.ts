@@ -1,6 +1,21 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Database, Tables } from "@/integrations/supabase/types";
+import type { Tables } from "@/integrations/supabase/types";
 import { compareConversationOrder } from "@/lib/chat-data";
+import {
+  addAttachmentFn,
+  createThreadMessageFn,
+  deleteThreadMessageFn,
+  editThreadMessageFn,
+  finalizeAttachmentFn,
+  getPendingDeletionsFn,
+  likeIdentityMemberFn,
+  markThreadDeliveredFn,
+  markThreadReadFn,
+  removeAttachmentFn,
+  setThreadMessagePinFn,
+  toggleThreadReactionFn,
+  undoThreadMessageDeletionFn,
+} from "@/lib/messaging.functions";
 
 const CHAT_MEDIA_BUCKET = "chatiamu-chat-media";
 const PROFILE_PHOTO_BUCKET = "chatiamu-profile-photos";
@@ -122,13 +137,6 @@ export function sortThreadSummaries(
     .map(({ thread }) => thread);
 }
 
-function errorMessage(error: { message: string } | null, fallback: string): string {
-  if (error === null) {
-    return fallback;
-  }
-  return error.message;
-}
-
 export async function ensureMemberProfile(userId: string): Promise<MemberProfile> {
   const existing = await supabase.from("profiles").select("*").eq("id", userId).maybeSingle();
   if (existing.error !== null) {
@@ -242,7 +250,7 @@ export async function updateMemberProfilePhoto(userId: string, file: File): Prom
 }
 
 export async function loadMessagingWorkspace(userId: string): Promise<MessagingWorkspaceSnapshot> {
-  const [profileResult, firstMatchResult, secondMatchResult, incomingResult, outgoingResult, conversationResult, memberResult, preferenceResult, pendingResult] =
+  const [profileResult, firstMatchResult, secondMatchResult, incomingResult, outgoingResult, conversationResult, memberResult, preferenceResult, pendingDeletions] =
     await Promise.all([
       supabase.from("profiles").select("*").eq("id", userId).single(),
       supabase.from("chat_matches").select("user_one, user_two, thread_id, matched_at").eq("user_one", userId),
@@ -252,7 +260,7 @@ export async function loadMessagingWorkspace(userId: string): Promise<MessagingW
       supabase.from("chat_conversations").select("id, is_pinned, last_message_at").eq("user_id", userId),
       supabase.from("chat_thread_members").select("thread_id, last_read_at").eq("user_id", userId),
       supabase.from("chat_preferences").select("sort_order").eq("user_id", userId).maybeSingle(),
-      supabase.rpc("chat_get_pending_deletions"),
+      getPendingDeletionsFn(),
     ]);
 
   if (
@@ -263,8 +271,7 @@ export async function loadMessagingWorkspace(userId: string): Promise<MessagingW
     outgoingResult.error !== null ||
     conversationResult.error !== null ||
     memberResult.error !== null ||
-    preferenceResult.error !== null ||
-    pendingResult.error !== null
+    preferenceResult.error !== null
   ) {
     throw new Error("Your conversations could not be loaded. Please try again.");
   }
@@ -354,13 +361,6 @@ export async function loadMessagingWorkspace(userId: string): Promise<MessagingW
       },
     ];
   });
-
-  const pendingDeletions: Array<PendingDeletion> = (pendingResult.data ?? []).map((pending) => ({
-    messageId: pending.message_id,
-    threadId: pending.thread_id,
-    scope: pending.delete_scope === "everyone" ? "everyone" : "me",
-    undoUntil: pending.undo_until,
-  }));
 
   return {
     profile: profileResult.data,
@@ -569,147 +569,75 @@ export async function searchThreadMessages(
 }
 
 export async function createThreadMessage(message: NewMessage): Promise<void> {
-  const args: Database["public"]["Functions"]["chat_create_message"]["Args"] = {
-    _message_id: message.messageId,
-    _thread_id: message.threadId,
-    _body: message.body,
-    _message_type: message.messageType,
-  };
-  if (message.replyToMessageId !== null) {
-    Object.assign(args, { _reply_to_message_id: message.replyToMessageId });
-  }
-  if (message.forwardedFromName !== null) {
-    Object.assign(args, { _forwarded_from_name: message.forwardedFromName });
-  }
-  if (message.forwardedFromSentAt !== null) {
-    Object.assign(args, { _forwarded_from_sent_at: message.forwardedFromSentAt });
-  }
-  const result = await supabase.rpc("chat_create_message", args);
-  if (result.error !== null) {
-    throw new Error("Your message could not be sent.");
-  }
+  await createThreadMessageFn({
+    data: {
+      id: message.messageId,
+      threadId: message.threadId,
+      body: message.body,
+      messageType: message.messageType,
+      replyToMessageId: message.replyToMessageId,
+      forwardedFromName: message.forwardedFromName,
+      forwardedFromSentAt: message.forwardedFromSentAt,
+    },
+  });
 }
 
 export async function editThreadMessage(messageId: string, body: string): Promise<void> {
-  const result = await supabase.rpc("chat_edit_message", { _message_id: messageId, _body: body });
-  if (result.error !== null) {
-    throw new Error("This message can no longer be edited.");
-  }
+  await editThreadMessageFn({ data: { messageId, body } });
 }
 
 export async function setThreadReaction(messageId: string, emoji: string, active: boolean): Promise<void> {
-  const result = await supabase.rpc("chat_toggle_reaction", {
-    _message_id: messageId,
-    _emoji: emoji,
-    _active: active,
-  });
-  if (result.error !== null) {
-    throw new Error("Your reaction could not be saved.");
-  }
+  await toggleThreadReactionFn({ data: { messageId, emoji, active } });
 }
 
 export async function setThreadMessagePin(messageId: string, scope: "me" | "everyone", pinned: boolean): Promise<void> {
-  const result = await supabase.rpc("chat_set_message_pin", {
-    _message_id: messageId,
-    _scope: scope,
-    _pinned: pinned,
-  });
-  if (result.error !== null) {
-    throw new Error("Your pin change could not be saved.");
-  }
+  await setThreadMessagePinFn({ data: { messageId, scope, pinned } });
 }
 
-export async function deleteThreadMessage(messageId: string, scope: "me" | "everyone"): Promise<string> {
-  const result = await supabase.rpc("chat_delete_message", { _message_id: messageId, _scope: scope });
-  if (result.error !== null) {
-    throw new Error("This message could not be deleted.");
-  }
-  return result.data;
+export function deleteThreadMessage(messageId: string, scope: "me" | "everyone"): Promise<string> {
+  return deleteThreadMessageFn({ data: { messageId, scope } });
 }
 
-export async function undoThreadMessageDeletion(messageId: string, scope: "me" | "everyone"): Promise<boolean> {
-  const result = await supabase.rpc("chat_undo_message_deletion", { _message_id: messageId, _scope: scope });
-  if (result.error !== null) {
-    throw new Error("Undo is no longer available for this message.");
-  }
-  return result.data;
+export function undoThreadMessageDeletion(messageId: string, scope: "me" | "everyone"): Promise<boolean> {
+  return undoThreadMessageDeletionFn({ data: { messageId, scope } });
 }
 
-export async function getPendingDeletions(): Promise<Array<PendingDeletion>> {
-  const result = await supabase.rpc("chat_get_pending_deletions");
-  if (result.error !== null) {
-    throw new Error("Pending message actions could not be restored.");
-  }
-  return result.data.map((pending) => ({
-    messageId: pending.message_id,
-    threadId: pending.thread_id,
-    scope: pending.delete_scope === "everyone" ? "everyone" : "me",
-    undoUntil: pending.undo_until,
-  }));
+export function getPendingDeletions(): Promise<Array<PendingDeletion>> {
+  return getPendingDeletionsFn();
 }
 
-export async function attachToMessage(
+export function attachToMessage(
   messageId: string,
   storagePath: string,
   mediaType: "image" | "video" | "audio",
   fileName: string,
   fileSize: number,
 ): Promise<string> {
-  const result = await supabase.rpc("chat_add_attachment", {
-    _message_id: messageId,
-    _storage_path: storagePath,
-    _media_type: mediaType,
-    _file_name: fileName,
-    _file_size: fileSize,
+  return addAttachmentFn({
+    data: { messageId, storagePath, mediaType, fileName, fileSize },
   });
-  if (result.error !== null) {
-    throw new Error("This attachment could not be prepared.");
-  }
-  return result.data;
 }
 
 export async function finalizeMessageAttachment(attachmentId: string): Promise<void> {
-  const result = await supabase.rpc("chat_finalize_attachment", { _attachment_id: attachmentId });
-  if (result.error !== null) {
-    throw new Error("The attachment upload could not be confirmed.");
-  }
+  await finalizeAttachmentFn({ data: { attachmentId } });
 }
 
 export async function removeMessageAttachment(attachmentId: string): Promise<void> {
-  const result = await supabase.rpc("chat_remove_attachment", { _attachment_id: attachmentId });
-  if (result.error !== null) {
-    throw new Error("The incomplete attachment could not be removed.");
-  }
+  await removeAttachmentFn({ data: { attachmentId } });
 }
 
 export async function markThreadDelivered(threadId: string): Promise<void> {
-  const result = await supabase.rpc("chat_mark_thread_delivered", { _thread_id: threadId });
-  if (result.error !== null) {
-    throw new Error("Message delivery could not be updated.");
-  }
+  await markThreadDeliveredFn({ data: { threadId } });
 }
 
 export async function markThreadRead(threadId: string): Promise<void> {
-  const result = await supabase.rpc("chat_mark_thread_read", { _thread_id: threadId });
-  if (result.error !== null) {
-    throw new Error("Read status could not be updated.");
-  }
+  await markThreadReadFn({ data: { threadId } });
 }
 
-export async function likeMemberByChatiamuId(
+export function likeMemberByChatiamuId(
   targetChatiamuId: string,
 ): Promise<{ matched: boolean; threadId: string | null }> {
-  const result = await supabase.rpc("identity_like_member", {
-    _target_chatiamu_id: targetChatiamuId,
-  });
-  if (result.error !== null) {
-    throw new Error(errorMessage(result.error, "Your like could not be sent."));
-  }
-  const match = result.data[0];
-  if (match === undefined) {
-    throw new Error("Your like could not be confirmed.");
-  }
-  return { matched: match.matched, threadId: match.thread_id };
+  return likeIdentityMemberFn({ data: { targetChatiamuId } });
 }
 
 export async function updateThreadDraft(userId: string, threadId: string, body: string): Promise<void> {

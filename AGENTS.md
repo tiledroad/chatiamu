@@ -69,3 +69,4 @@ them unused.
 
 - Keep Likes inside the existing messaging workspace, derive Matched cards from authorized threads, and leave Portfolio empty until payments are requested, so navigation does not create a second messaging or payment system.
 - Handle failed lazy-module downloads and missing live-update factories in the shared root through runtime, rejection, and preload listeners with a session-scoped reload cooldown and full-page manual retry, so stale modules recover without reload loops across sections.
+- Route all signed-in chat and like database mutations through authenticated TanStack Start server functions calling service-role-only SQL functions, and keep RLS helper functions in the non-exposed `chat_internal` schema so no `SECURITY DEFINER` function in `public` is directly callable by browser clients.
