@@ -1,0 +1,33 @@
+import { describe, expect, it } from "vitest";
+import { redactProfileVisitor, visitTimeframe } from "@/lib/profile-visitors";
+
+const visitor = { visitId: "visit-1", visitedAt: "2026-12-04T06:00:00Z", isAnonymous: false,
+  chatiamuId: "CHAB12345678", displayName: "Jane Doe", avatarUrl: "https://example.com/private-photo" };
+
+describe("profile visitor privacy", () => {
+  it("returns profile name and main photo for a normal visitor", () => {
+    expect(redactProfileVisitor(visitor)).toEqual(visitor);
+  });
+  it("removes every identifying field for an anonymous visit", () => {
+    expect(redactProfileVisitor({ ...visitor, isAnonymous: true })).toEqual({
+      visitId: "visit-1", visitedAt: "2026-12-04T06:00:00Z", isAnonymous: true,
+    });
+  });
+  it("uses the historical visit flag independently of current preferences", () => {
+    const anonymousVisit = { ...visitor, isAnonymous: true };
+    const identifiedVisit = { ...visitor, visitId: "visit-2", isAnonymous: false };
+    expect(redactProfileVisitor(anonymousVisit).isAnonymous).toBe(true);
+    expect(redactProfileVisitor(identifiedVisit).isAnonymous).toBe(false);
+  });
+  it("fails closed when a normal visitor identity is incomplete", () => {
+    expect(redactProfileVisitor({ ...visitor, chatiamuId: null })).toEqual({
+      visitId: "visit-1", visitedAt: "2026-12-04T06:00:00Z", isAnonymous: true,
+    });
+  });
+  it("shows visible visit timeframes", () => {
+    const now = Date.parse("2026-12-04T06:05:00Z");
+    expect(visitTimeframe("2026-12-04T06:00:00Z", now)).toBe("5 minutes ago");
+    expect(visitTimeframe("2026-12-04T04:05:00Z", now)).toBe("2 hours ago");
+    expect(visitTimeframe("2026-12-03T05:00:00Z", now)).toBe("Yesterday");
+  });
+});

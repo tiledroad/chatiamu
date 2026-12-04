@@ -92,6 +92,13 @@
       "when": 1796362200051,
       "tag": "0012_harden_chat_and_identity_rpc_execution",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796364340055,
+      "tag": "0013_private_profile_visitors",
+      "breakpoints": true
     }
   ]
 }

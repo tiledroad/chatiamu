@@ -34,6 +34,7 @@ import type { RealtimeChannel } from "@supabase/supabase-js";
 
 import { Button } from "@/components/ui/button";
 import { LikeProfileCard } from "@/components/LikeProfileCard";
+import { ProfileVisitors } from "@/components/ProfileVisitors";
 import { getLikeMemberIds } from "@/lib/likes-view";
 import type { LikesView } from "@/lib/likes-view";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -111,6 +112,7 @@ type DeleteScope = "me" | "everyone";
 
 type MessagingWorkspaceProps = {
   initialSection: "chats" | "likes";
+  darkMode: boolean;
   userId: string;
   activeThreadId: string | null;
   pinnedConversationIds: Array<string>;
@@ -399,6 +401,7 @@ export function MessagingWorkspace({
   onSortOrderChange,
   onProfileChange,
   initialSection,
+  darkMode,
 }: MessagingWorkspaceProps): ReactElement {
   const searchIdentity = useServerFn(searchIdentityProfile);
   const [snapshot, setSnapshot] = useState<MessagingWorkspaceSnapshot | null>(null);
@@ -407,6 +410,7 @@ export function MessagingWorkspace({
   const [status, setStatus] = useState("");
   const [activeTab, setActiveTab] = useState<WorkspaceTab>(initialSection);
   const [likesFilter, setLikesFilter] = useState<LikesFilter>("received");
+  const [showVisitors, setShowVisitors] = useState(false);
   const [inboxFilter, setInboxFilter] = useState<"all" | "unread">("all");
   const [inboxSearch, setInboxSearch] = useState("");
   const [memberSearch, setMemberSearch] = useState("");
@@ -1941,16 +1945,18 @@ export function MessagingWorkspace({
 
           {activeTab === "likes" ? (
             <>
-              <div className="segmented-tabs messaging-like-tabs" role="tablist" aria-label="Likes filter">
+              <div className="segmented-tabs messaging-like-tabs with-visitors" role="tablist" aria-label="Likes filter">
                 {(["received", "matched", "sent"] satisfies Array<LikesFilter>).map((filter) => (
-                  <Button key={filter} variant={likesFilter === filter ? "secondary" : "ghost"}
-                    className="segment-tab" role="tab" aria-selected={likesFilter === filter}
-                    onClick={() => { setLikesFilter(filter); }}>
+                  <Button key={filter} variant={!showVisitors && likesFilter === filter ? "secondary" : "ghost"}
+                    className="segment-tab" role="tab" aria-selected={!showVisitors && likesFilter === filter}
+                    onClick={() => { setShowVisitors(false); setLikesFilter(filter); }}>
                     {filter === "received" ? "Received" : filter === "matched" ? "Matched" : "Sent"}
                   </Button>
                 ))}
+                <Button variant={showVisitors ? "secondary" : "ghost"} className="segment-tab" role="tab"
+                  aria-selected={showVisitors} onClick={() => { setShowVisitors(true); }}>Visitors</Button>
               </div>
-              {likeProfiles.length > 0 ? (
+              {showVisitors ? <ProfileVisitors userId={userId} darkMode={darkMode} onOpenThread={onOpenThread} onMutualMatch={onMutualMatch} /> : likeProfiles.length > 0 ? (
                 <div className="likes-grid messaging-likes-grid">
                   {likeProfiles.map((member) => (
                     <LikeProfileCard key={member.id} member={member} view={likesFilter}

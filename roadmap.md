@@ -75,3 +75,9 @@
 - [x] Build the instant mutual-match celebration screen matching CHATIAMU’s light (white) and dark (purple) palette with overlapping framed profile cards, Back to Meet, and Let’s chat actions.
 - [x] Trigger the mutual-match screen automatically from every like flow when a like completes a mutual match (Meet/Discover, Likes Received, and Search/Profile).
 - [x] Verify light/dark appearance, Back and Let’s chat navigation, and run lint and tests.
+
+## Profile visitors
+
+- [x] Add private visit tracking with per-visit anonymous snapshots and protected visitor reads.
+- [x] Add Visitors to Likes, normal visitor profile navigation, and anonymous browsing preference.
+- [x] Verify two-account visits, historical privacy, anonymous API redaction, mobile/dark appearance, lint and tests.

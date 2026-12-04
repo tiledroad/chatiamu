@@ -562,6 +562,70 @@ export type Database = {
         }
         Relationships: []
       }
+      profile_visit_preferences: {
+        Row: {
+          anonymous_browsing: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          anonymous_browsing?: boolean
+          user_id: string
+        }
+        Update: {
+          anonymous_browsing?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_visit_preferences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profile_visits: {
+        Row: {
+          id: string
+          is_anonymous: boolean
+          owner_id: string
+          visited_at: string
+          visitor_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          is_anonymous: boolean
+          owner_id: string
+          visited_at?: string
+          visitor_id: string
+        }
+        Update: {
+          id?: string
+          is_anonymous?: boolean
+          owner_id?: string
+          visited_at?: string
+          visitor_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "profile_visits_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "profile_visits_visitor_id_fkey"
+            columns: ["visitor_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           avatar_path: string | null
@@ -865,6 +929,21 @@ export type Database = {
       }
       identity_store_recovery_code_for_user: {
         Args: { _code_hash: string; _user_id: string }
+        Returns: undefined
+      }
+      profile_list_visitors_for_actor: {
+        Args: { _actor_id: string; _offset?: number }
+        Returns: {
+          avatar_path: string
+          chatiamu_id: string
+          display_name: string
+          is_anonymous: boolean
+          visit_id: string
+          visited_at: string
+        }[]
+      }
+      profile_record_visit_for_actor: {
+        Args: { _actor_id: string; _target_chatiamu_id: string }
         Returns: undefined
       }
     }

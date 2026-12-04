@@ -28,6 +28,7 @@ import { ChatAuthGate } from "@/components/ChatAuthGate";
 import { ChatiamuMark } from "@/components/ChatiamuMark";
 import { IdentityRecoveryDialog } from "@/components/IdentityRecoveryDialog";
 import { IdentitySearchScreen } from "@/components/IdentitySearchScreen";
+import { AnonymousBrowsingSetting } from "@/components/AnonymousBrowsingSetting";
 import { MatchCelebrationScreen } from "@/components/MatchCelebrationScreen";
 import type { MutualMatchCelebration } from "@/components/MatchCelebrationScreen";
 import { Input } from "@/components/ui/input";
@@ -687,6 +688,7 @@ function Index() {
             ) : (
               <MessagingWorkspace
                 initialSection={currentPathname === "/likes" ? "likes" : "chats"}
+                darkMode={darkMode}
                 userId={chatAccount.id}
                 activeThreadId={activeConversationId}
                 pinnedConversationIds={pinnedConversationIds}
@@ -1560,6 +1562,7 @@ function ProfileScreen({
             </Button>
             <div className="profile-privacy-block">
               <p className="eyebrow">PRIVACY &amp; DISCOVERABILITY</p>
+              {chatAccount === null ? null : <AnonymousBrowsingSetting userId={chatAccount.id} />}
               <div className="member-profile-visibility">
                 <div>
                   <strong>Allow people to find me by username</strong>

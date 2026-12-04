@@ -1,5 +1,5 @@
 import { createServerFn } from "@tanstack/react-start";
-import { getRequestHeader } from "@tanstack/react-start/server";
+import { getRequestHeader, setResponseHeader } from "@tanstack/react-start/server";
 import { createClient } from "@supabase/supabase-js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
@@ -46,6 +46,25 @@ function createCloudAuthClient(url: string, publishableKey: string) {
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
   });
 }
+
+export const viewIdentityProfile = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input) => z.object({ chatiamuId: z.string().trim().min(1).max(32) }).parse(input))
+  .handler(async ({ data, context }): Promise<IdentityMemberProfile | null> => {
+    setResponseHeader("Cache-Control", "no-store");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const result = await supabaseAdmin.rpc("identity_get_member_profile", {
+      _viewer_id: context.userId, _chatiamu_id: normalizeChatiamuId(data.chatiamuId),
+    });
+    if (result.error !== null) { throw new Error("This profile couldn’t be opened. Please try again."); }
+    const row = result.data[0];
+    if (row === undefined) { return null; }
+    const recorded = await supabaseAdmin.rpc("profile_record_visit_for_actor", {
+      _actor_id: context.userId, _target_chatiamu_id: row.chatiamu_id,
+    });
+    if (recorded.error !== null) { throw new Error("This profile couldn’t be opened. Please try again."); }
+    return mapIdentityRow(row, await signIdentityAvatar(row.avatar_path, supabaseAdmin));
+  });
 
 async function hashValue(value: string): Promise<string> {
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));

@@ -8,25 +8,27 @@ import { Input } from "@/components/ui/input";
 import { likeIdentityMemberFn } from "@/lib/messaging.functions";
 import { copyToClipboard } from "@/lib/clipboard";
 import type { IdentityMemberProfile } from "@/lib/identity";
-import { loadIdentityProfile, searchIdentityProfile } from "@/lib/identity.functions";
+import { viewIdentityProfile, searchIdentityProfile } from "@/lib/identity.functions";
 import type { MutualMatchCelebration } from "@/components/MatchCelebrationScreen";
 
 type IdentitySearchScreenProps = {
   onBack: () => void;
   onOpenThread: (threadId: string) => void;
   onMutualMatch: (match: MutualMatchCelebration) => void;
+  initialProfile?: IdentityMemberProfile;
 };
 
 export function IdentitySearchScreen({
   onBack,
   onOpenThread,
   onMutualMatch,
+  initialProfile,
 }: IdentitySearchScreenProps): ReactElement {
   const searchMember = useServerFn(searchIdentityProfile);
-  const loadMember = useServerFn(loadIdentityProfile);
+  const loadMember = useServerFn(viewIdentityProfile);
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<IdentityMemberProfile | null>(null);
-  const [selectedMember, setSelectedMember] = useState<IdentityMemberProfile | null>(null);
+  const [selectedMember, setSelectedMember] = useState<IdentityMemberProfile | null>(initialProfile ?? null);
   const [loading, setLoading] = useState(false);
   const [working, setWorking] = useState(false);
   const [status, setStatus] = useState("");
@@ -209,7 +211,7 @@ export function IdentitySearchScreen({
         </>
       ) : (
         <div className="identity-member-profile">
-          <Button
+          {initialProfile === undefined ? <Button
             variant="ghost"
             className="identity-profile-back"
             onClick={() => {
@@ -218,7 +220,7 @@ export function IdentitySearchScreen({
             }}
           >
             <ArrowLeft aria-hidden="true" /> Back to search results
-          </Button>
+          </Button> : null}
           <div className="identity-profile-heading">
             <MemberAvatar member={activeProfile} large />
             <div>
