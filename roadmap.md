@@ -103,3 +103,9 @@
 - [x] Build an Edit/Preview profile experience matching the supplied recordings and CHATIAMU styling.
 - [x] Add persistent profile details, prompts, and an owner-secured gallery with separate limits of 10 photos and 10 videos.
 - [x] Verify upload limits, save/reload behavior, privacy, mobile/desktop layouts, 66 tests, and lint.
+
+## Monochrome CHATIAMU logo
+
+- [ ] Replace the previous purple logo in shared app, loading, and splash mark placements with the supplied black/white logo.
+- [ ] Replace browser and install icons with the supplied logo and keep app marks legible in light and dark mode.
+- [ ] Verify logo coverage, contrast, responsive layout, lint, and tests.
