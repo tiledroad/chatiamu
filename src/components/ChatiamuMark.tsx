@@ -1,41 +1,32 @@
 import type { ReactElement } from "react";
 
 import { cn } from "@/lib/utils";
+import blackLogo from "@/assets/chatiamu-logo-black.png.asset.json";
+import whiteLogo from "@/assets/chatiamu-logo-white.png.asset.json";
 
 type ChatiamuMarkProps = {
   animated?: boolean;
   className?: string;
-  imageSource?: string;
-  originalArtwork?: boolean;
+  onDarkSurface?: boolean;
 };
 
 export function ChatiamuMark({
   animated = false,
   className,
-  imageSource = "/icons/chatiamu-192.png",
-  originalArtwork = false,
+  onDarkSurface = false,
 }: ChatiamuMarkProps): ReactElement {
   return (
     <span
       className={cn(
         "chatiamu-mark",
         animated && "chatiamu-mark-animated",
-        originalArtwork && "chatiamu-mark-original",
+        onDarkSurface && "chatiamu-mark-on-dark",
         className,
       )}
       aria-hidden="true"
     >
-      <img className="chatiamu-mark-image" src={imageSource} alt="" draggable={false} />
-      {animated ? (
-        <>
-          <span className="chatiamu-mark-dot-mask" />
-          <span className="chatiamu-mark-dots">
-            <span className="chatiamu-mark-dot" />
-            <span className="chatiamu-mark-dot" />
-            <span className="chatiamu-mark-dot" />
-          </span>
-        </>
-      ) : null}
+      <img className="chatiamu-mark-image chatiamu-mark-image-light" src={blackLogo.url} alt="" draggable={false} />
+      <img className="chatiamu-mark-image chatiamu-mark-image-dark" src={whiteLogo.url} alt="" draggable={false} />
     </span>
   );
 }

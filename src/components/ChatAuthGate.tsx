@@ -189,7 +189,7 @@ export function ChatAuthGate({ onRecoveryCode }: ChatAuthGateProps): ReactElemen
 
           <Button variant="brand" type="submit" className="chat-auth-submit" disabled={busy}>
             {busy ? (
-              <ChatiamuMark animated className="auth-loading-mark" />
+              <ChatiamuMark animated onDarkSurface className="auth-loading-mark" />
             ) : isRecovery ? (
               <KeyRound aria-hidden="true" />
             ) : isSignUp ? (

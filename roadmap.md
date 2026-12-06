@@ -106,6 +106,6 @@
 
 ## Monochrome CHATIAMU logo
 
-- [ ] Replace the previous purple logo in shared app, loading, and splash mark placements with the supplied black/white logo.
-- [ ] Replace browser and install icons with the supplied logo and keep app marks legible in light and dark mode.
-- [ ] Verify logo coverage, contrast, responsive layout, lint, and tests.
+- [x] Replace the previous purple logo in shared app, loading, and splash mark placements with the supplied black/white logo.
+- [x] Replace browser and install icons with the supplied logo and keep app marks legible in light and dark mode.
+- [x] Verify logo coverage, contrast, responsive layout, lint, and tests.
